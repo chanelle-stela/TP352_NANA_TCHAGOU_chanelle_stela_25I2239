@@ -1,0 +1,963 @@
+openapi: 3.1.0
+
+info:
+  title: Banking Transaction Management API
+  description: |
+    ## 🏦 API de Gestion des Transactions Bancaires
+
+    API RESTful permettant la gestion complète des utilisateurs, comptes bancaires
+    et transactions financières (dépôts, retraits, virements).
+
+    ### Authentification
+    Toutes les routes protégées requièrent le header **`x-api-key`**.
+
+    ```
+    x-api-key: BANK_SECRET_KEY_2024
+    ```
+
+    ### Format des réponses
+    Toutes les réponses suivent l'enveloppe standard :
+    ```json
+    {
+      "success": true,
+      "data": { ... },
+      "timestamp": "2025-04-15T10:00:00.000Z"
+    }
+    ```
+
+    ### Codes d'erreur
+    | Code | Signification |
+    |------|--------------|
+    | 400  | Champs manquants ou invalides |
+    | 401  | Authentification requise |
+    | 404  | Ressource introuvable |
+    | 409  | Conflit (ex: email déjà utilisé) |
+    | 422  | Solde insuffisant |
+    | 500  | Erreur interne serveur |
+
+  version: 1.0.0
+  contact:
+    name: Support Technique
+    email: api-support@banking.com
+  license:
+    name: Proprietary – EULA v1.0
+    url: https://banking.com/license
+
+servers:
+  - url: http://localhost:3000/api
+    description: Environnement de développement local
+  - url: https://api.banking.com/v1
+    description: Production
+
+tags:
+  - name: Health
+    description: Statut de l'API
+  - name: Users
+    description: Gestion des utilisateurs du système
+  - name: Transactions
+    description: Opérations financières — dépôts, retraits, virements
+  - name: Accounts
+    description: Consultation des comptes bancaires
+
+# ─────────────────────────────────────
+#  SECURITY
+# ─────────────────────────────────────
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Clé d'API à inclure dans chaque requête protégée.
+
+  # ─────────────────────────────────
+  #  SCHEMAS
+  # ─────────────────────────────────
+  schemas:
+
+    # ── Enveloppe générique ──────────
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-04-15T10:00:00.000Z"
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          example: "Missing fields: email"
+        timestamp:
+          type: string
+          format: date-time
+
+    # ── User ────────────────────────
+    UserRole:
+      type: string
+      enum: [CLIENT, AGENT, ADMIN]
+      description: Rôle de l'utilisateur dans le système
+
+    UserStatus:
+      type: string
+      enum: [ACTIVE, SUSPENDED, DELETED]
+      description: Statut du compte utilisateur
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+          readOnly: true
+        firstName:
+          type: string
+          example: "Amara"
+        lastName:
+          type: string
+          example: "Diallo"
+        email:
+          type: string
+          format: email
+          example: "amara.diallo@email.com"
+        phone:
+          type: string
+          example: "+22507000000"
+        role:
+          $ref: '#/components/schemas/UserRole'
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    CreateUserRequest:
+      type: object
+      required: [firstName, lastName, email, phone]
+      properties:
+        firstName:
+          type: string
+          example: "Amara"
+        lastName:
+          type: string
+          example: "Diallo"
+        email:
+          type: string
+          format: email
+          example: "amara.diallo@email.com"
+        phone:
+          type: string
+          example: "+22507000000"
+        role:
+          $ref: '#/components/schemas/UserRole'
+          default: CLIENT
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: "Amara"
+        lastName:
+          type: string
+          example: "Diallo"
+        phone:
+          type: string
+          example: "+22507111111"
+        status:
+          $ref: '#/components/schemas/UserStatus'
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        totalPages:
+          type: integer
+          example: 3
+
+    # ── Account ─────────────────────
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        userId:
+          type: string
+          format: uuid
+        accountNumber:
+          type: string
+          example: "BK-1713175200000"
+        type:
+          type: string
+          enum: [COURANT, EPARGNE]
+          example: COURANT
+        balance:
+          type: number
+          format: float
+          example: 150000.00
+        currency:
+          type: string
+          example: XOF
+        status:
+          type: string
+          enum: [ACTIVE, SUSPENDED, CLOSED]
+          example: ACTIVE
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    # ── Transaction ──────────────────
+    TransactionType:
+      type: string
+      enum: [DEPOT, RETRAIT, VIREMENT]
+      description: |
+        - **DEPOT** : Crédit d'un montant sur le compte source
+        - **RETRAIT** : Débit d'un montant du compte source
+        - **VIREMENT** : Transfert entre deux comptes actifs
+
+    TransactionStatus:
+      type: string
+      enum: [PENDING, COMPLETED, FAILED, CANCELLED]
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reference:
+          type: string
+          example: "TXN-1713175200000"
+          readOnly: true
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        amount:
+          type: number
+          format: float
+          example: 50000.00
+        currency:
+          type: string
+          example: XOF
+        fromAccountId:
+          type: string
+          format: uuid
+        toAccountId:
+          type: string
+          format: uuid
+          nullable: true
+        description:
+          type: string
+          example: "Paiement loyer avril"
+        status:
+          $ref: '#/components/schemas/TransactionStatus'
+        balanceAfter:
+          type: number
+          format: float
+          example: 100000.00
+          description: Solde du compte source après l'opération
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    CreateTransactionRequest:
+      type: object
+      required: [type, amount, fromAccountId]
+      properties:
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        amount:
+          type: number
+          format: float
+          minimum: 0.01
+          example: 50000.00
+        fromAccountId:
+          type: string
+          format: uuid
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        toAccountId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Obligatoire uniquement pour VIREMENT
+          example: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+        description:
+          type: string
+          example: "Virement mensuel"
+        currency:
+          type: string
+          default: XOF
+          example: XOF
+
+# ─────────────────────────────────────
+#  GLOBAL SECURITY
+# ─────────────────────────────────────
+security:
+  - ApiKeyAuth: []
+
+# ─────────────────────────────────────
+#  PATHS
+# ─────────────────────────────────────
+paths:
+
+  # ══════════════════════════════════
+  #  HEALTH CHECK
+  # ══════════════════════════════════
+  /health:
+    get:
+      tags: [Health]
+      summary: Vérifier l'état de l'API
+      description: Endpoint public — aucune authentification requise.
+      security: []
+      responses:
+        '200':
+          description: API opérationnelle
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: OK
+                  service:
+                    type: string
+                    example: Banking API
+                  version:
+                    type: string
+                    example: 1.0.0
+              example:
+                status: OK
+                service: Banking API
+                version: 1.0.0
+
+  # ══════════════════════════════════
+  #  USERS
+  # ══════════════════════════════════
+  /users:
+    post:
+      tags: [Users]
+      summary: Créer un utilisateur
+      description: |
+        Enregistre un nouvel utilisateur dans le système.
+        Si le rôle est **CLIENT**, un compte bancaire COURANT en XOF
+        est automatiquement créé et retourné dans la réponse.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            examples:
+              client:
+                summary: Créer un client
+                value:
+                  firstName: "Amara"
+                  lastName: "Diallo"
+                  email: "amara.diallo@email.com"
+                  phone: "+22507000000"
+                  role: CLIENT
+              agent:
+                summary: Créer un agent bancaire
+                value:
+                  firstName: "Fatou"
+                  lastName: "Koné"
+                  email: "fatou.kone@banque.com"
+                  phone: "+22507111111"
+                  role: AGENT
+      responses:
+        '201':
+          description: Utilisateur créé avec succès
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user:
+                            $ref: '#/components/schemas/User'
+                          account:
+                            $ref: '#/components/schemas/Account'
+                            description: Présent uniquement si rôle = CLIENT
+              example:
+                success: true
+                timestamp: "2025-04-15T10:00:00.000Z"
+                data:
+                  user:
+                    id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                    firstName: "Amara"
+                    lastName: "Diallo"
+                    email: "amara.diallo@email.com"
+                    phone: "+22507000000"
+                    role: CLIENT
+                    status: ACTIVE
+                    createdAt: "2025-04-15T10:00:00.000Z"
+                    updatedAt: "2025-04-15T10:00:00.000Z"
+                  account:
+                    id: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+                    userId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                    accountNumber: "BK-1713175200000"
+                    type: COURANT
+                    balance: 0
+                    currency: XOF
+                    status: ACTIVE
+                    createdAt: "2025-04-15T10:00:00.000Z"
+        '400':
+          description: Champs obligatoires manquants
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error: "Missing fields: email, phone"
+                timestamp: "2025-04-15T10:00:00.000Z"
+        '409':
+          description: Email déjà enregistré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error: "Email 'amara.diallo@email.com' already registered"
+                timestamp: "2025-04-15T10:00:00.000Z"
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags: [Users]
+      summary: Lister les utilisateurs
+      description: |
+        Retourne la liste paginée des utilisateurs avec filtres optionnels
+        par rôle, statut et recherche textuelle (prénom, nom, email).
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+          description: Numéro de page
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+          description: Nombre d'éléments par page
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/UserRole'
+          description: Filtrer par rôle
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+          description: Filtrer par statut
+        - name: search
+          in: query
+          schema:
+            type: string
+          example: "amara"
+          description: Recherche textuelle (prénom, nom, email)
+      responses:
+        '200':
+          description: Liste des utilisateurs
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          users:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/User'
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Identifiant unique de l'utilisateur
+        example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+
+    get:
+      tags: [Users]
+      summary: Consulter un utilisateur
+      description: Retourne le profil complet de l'utilisateur avec ses comptes bancaires associés.
+      responses:
+        '200':
+          description: Profil utilisateur
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user:
+                            $ref: '#/components/schemas/User'
+                          accounts:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Account'
+        '404':
+          description: Utilisateur introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    patch:
+      tags: [Users]
+      summary: Modifier un utilisateur
+      description: |
+        Mise à jour partielle. Seuls les champs suivants sont modifiables :
+        `firstName`, `lastName`, `phone`, `status`.
+        Les champs `email`, `role`, `id` sont immuables.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+            example:
+              phone: "+22507999999"
+              status: SUSPENDED
+      responses:
+        '200':
+          description: Utilisateur mis à jour
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user:
+                            $ref: '#/components/schemas/User'
+        '404':
+          description: Utilisateur introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags: [Users]
+      summary: Désactiver un utilisateur
+      description: |
+        **Suppression logique (soft delete).** Le statut passe à `DELETED`,
+        les données sont conservées pour audit. L'opération est irréversible
+        depuis l'API publique.
+      responses:
+        '200':
+          description: Utilisateur désactivé
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          message:
+                            type: string
+                            example: "User deactivated successfully"
+        '404':
+          description: Utilisateur introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ══════════════════════════════════
+  #  TRANSACTIONS
+  # ══════════════════════════════════
+  /transactions:
+    post:
+      tags: [Transactions]
+      summary: Créer une transaction
+      description: |
+        Exécute une opération financière atomique.
+
+        | Type | Description | `toAccountId` |
+        |------|-------------|--------------|
+        | `DEPOT` | Crédit sur le compte source | Non requis |
+        | `RETRAIT` | Débit du compte source | Non requis |
+        | `VIREMENT` | Transfert entre deux comptes | **Obligatoire** |
+
+        > ⚠️ Le solde est vérifié avant tout RETRAIT ou VIREMENT.
+        > Un HTTP 422 est retourné si le solde est insuffisant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTransactionRequest'
+            examples:
+              depot:
+                summary: Dépôt de 100 000 XOF
+                value:
+                  type: DEPOT
+                  amount: 100000
+                  fromAccountId: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+                  description: "Dépôt espèces guichet"
+              retrait:
+                summary: Retrait de 30 000 XOF
+                value:
+                  type: RETRAIT
+                  amount: 30000
+                  fromAccountId: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+                  description: "Retrait DAB"
+              virement:
+                summary: Virement entre deux comptes
+                value:
+                  type: VIREMENT
+                  amount: 50000
+                  fromAccountId: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+                  toAccountId: "c3d4e5f6-a7b8-9012-cdef-123456789012"
+                  description: "Virement loyer"
+      responses:
+        '201':
+          description: Transaction exécutée avec succès
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          transaction:
+                            $ref: '#/components/schemas/Transaction'
+                          fromAccount:
+                            $ref: '#/components/schemas/Account'
+        '400':
+          description: Paramètres invalides ou type inconnu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Compte source ou destination introuvable / inactif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Solde insuffisant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error: "Insufficient balance"
+                timestamp: "2025-04-15T10:00:00.000Z"
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags: [Transactions]
+      summary: Lister les transactions
+      description: |
+        Retourne toutes les transactions paginées, triées par date décroissante.
+        Supporte plusieurs filtres combinables.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: type
+          in: query
+          schema:
+            $ref: '#/components/schemas/TransactionType'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/TransactionStatus'
+        - name: accountId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filtrer par compte (source ou destination)
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Date de début (ISO 8601)
+          example: "2025-01-01T00:00:00Z"
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Date de fin (ISO 8601)
+          example: "2025-12-31T23:59:59Z"
+      responses:
+        '200':
+          description: Liste paginée des transactions
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          transactions:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Transaction'
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/{id}:
+    get:
+      tags: [Transactions]
+      summary: Consulter une transaction
+      description: Retourne le détail complet d'une transaction par son identifiant.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Identifiant unique de la transaction
+      responses:
+        '200':
+          description: Détail de la transaction
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          transaction:
+                            $ref: '#/components/schemas/Transaction'
+        '404':
+          description: Transaction introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ══════════════════════════════════
+  #  ACCOUNTS
+  # ══════════════════════════════════
+  /accounts/{id}/balance:
+    get:
+      tags: [Accounts]
+      summary: Consulter le solde
+      description: Retourne le solde en temps réel d'un compte bancaire, horodaté.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Identifiant du compte bancaire
+      responses:
+        '200':
+          description: Solde du compte
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          accountNumber:
+                            type: string
+                            example: "BK-1713175200000"
+                          balance:
+                            type: number
+                            example: 150000.00
+                          currency:
+                            type: string
+                            example: XOF
+                          asOf:
+                            type: string
+                            format: date-time
+        '404':
+          description: Compte introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /accounts/{id}/statement:
+    get:
+      tags: [Accounts]
+      summary: Relevé de compte
+      description: |
+        Retourne l'historique complet des transactions associées au compte
+        (entrantes et sortantes), triées par date décroissante.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Identifiant du compte bancaire
+      responses:
+        '200':
+          description: Relevé de compte
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          account:
+                            $ref: '#/components/schemas/Account'
+                          transactions:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Transaction'
+                          totalOperations:
+                            type: integer
+                            example: 12
+        '404':
+          description: Compte introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentification requise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'

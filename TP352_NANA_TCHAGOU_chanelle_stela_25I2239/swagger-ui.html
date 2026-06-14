@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Banking API — Documentation Swagger</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── RESET & PALETTE ───────────────────────────── */
+    :root {
+      --bg:        #0b0e14;
+      --surface:   #131720;
+      --surface2:  #1a2030;
+      --border:    #252d3d;
+      --gold:      #f0c040;
+      --gold2:     #d4a820;
+      --teal:      #2dd4bf;
+      --green:     #4ade80;
+      --red:       #f87171;
+      --orange:    #fb923c;
+      --blue:      #60a5fa;
+      --purple:    #a78bfa;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --radius:    6px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ────────────────────────────────────── */
+    .swagger-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: .9rem;
+    }
+    .header-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--gold), var(--gold2));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+    }
+    .header-title {
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: -.01em;
+    }
+    .header-title span { color: var(--gold); }
+    .header-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .65rem;
+      background: rgba(240,192,64,.12);
+      color: var(--gold);
+      border: 1px solid rgba(240,192,64,.3);
+      padding: .2rem .7rem;
+      border-radius: 20px;
+    }
+    .header-right { display: flex; align-items: center; gap: 1rem; }
+    .auth-info {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .72rem;
+      color: var(--teal);
+      background: rgba(45,212,191,.08);
+      border: 1px solid rgba(45,212,191,.2);
+      padding: .4rem 1rem;
+      border-radius: var(--radius);
+    }
+
+    /* ── SWAGGER-UI WRAPPER ────────────────────────── */
+    #swagger-ui {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 6rem;
+    }
+
+    /* ── INFO BLOCK ────────────────────────────────── */
+    .swagger-ui .info {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2rem 2.5rem;
+      margin-bottom: 2rem;
+    }
+    .swagger-ui .info .title {
+      font-family: 'Space Grotesk', sans-serif !important;
+      font-size: 1.8rem !important;
+      font-weight: 700 !important;
+      color: var(--text) !important;
+    }
+    .swagger-ui .info .title small {
+      background: rgba(240,192,64,.15) !important;
+      color: var(--gold) !important;
+      border: 1px solid rgba(240,192,64,.3) !important;
+      font-size: .65rem !important;
+      padding: .2rem .6rem !important;
+      border-radius: 20px !important;
+      vertical-align: middle !important;
+      margin-left: .6rem !important;
+    }
+    .swagger-ui .info p,
+    .swagger-ui .info li,
+    .swagger-ui .info td { color: #94a3b8 !important; font-size: .9rem !important; }
+    .swagger-ui .info a { color: var(--teal) !important; }
+    .swagger-ui .info h1, .swagger-ui .info h2 { color: var(--text) !important; }
+    .swagger-ui .info code {
+      background: var(--surface2) !important;
+      color: var(--teal) !important;
+      font-family: 'JetBrains Mono', monospace !important;
+      padding: .15rem .4rem !important;
+      border-radius: 4px !important;
+    }
+    .swagger-ui .info pre {
+      background: var(--surface2) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: var(--radius) !important;
+      padding: 1rem !important;
+    }
+    .swagger-ui .info table { border-collapse: collapse; width: 100%; }
+    .swagger-ui .info table th {
+      background: var(--surface2) !important;
+      color: var(--gold) !important;
+      font-size: .75rem !important;
+      letter-spacing: .08em !important;
+      padding: .5rem .8rem !important;
+      text-align: left;
+    }
+    .swagger-ui .info table td {
+      border-bottom: 1px solid var(--border) !important;
+      padding: .5rem .8rem !important;
+    }
+
+    /* ── TAGS / SECTIONS ───────────────────────────── */
+    .swagger-ui .opblock-tag {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 8px !important;
+      margin-bottom: .5rem !important;
+      padding: .8rem 1.2rem !important;
+    }
+    .swagger-ui .opblock-tag:hover { border-color: var(--gold) !important; }
+    .swagger-ui .opblock-tag h3 {
+      color: var(--text) !important;
+      font-family: 'Space Grotesk', sans-serif !important;
+      font-size: 1rem !important;
+      font-weight: 600 !important;
+    }
+    .swagger-ui .opblock-tag small { color: var(--muted) !important; }
+    .swagger-ui .opblock-tag-section h3 { cursor: pointer; }
+
+    /* ── OPERATION BLOCKS ──────────────────────────── */
+    .swagger-ui .opblock {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 8px !important;
+      margin-bottom: .5rem !important;
+      box-shadow: none !important;
+    }
+    .swagger-ui .opblock.is-open { border-color: var(--border) !important; }
+    .swagger-ui .opblock-summary {
+      padding: .75rem 1.2rem !important;
+    }
+    .swagger-ui .opblock-summary:hover { background: var(--surface2) !important; }
+    .swagger-ui .opblock-summary-path {
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: .88rem !important;
+      font-weight: 500 !important;
+      color: var(--text) !important;
+    }
+    .swagger-ui .opblock-summary-description {
+      color: var(--muted) !important;
+      font-size: .82rem !important;
+    }
+    .swagger-ui .opblock-body { padding: 1.2rem !important; }
+
+    /* ── HTTP METHOD BADGES ────────────────────────── */
+    .swagger-ui .opblock-summary-method {
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: .72rem !important;
+      font-weight: 600 !important;
+      min-width: 70px !important;
+      text-align: center !important;
+      border-radius: 4px !important;
+      padding: .35rem .6rem !important;
+      letter-spacing: .04em !important;
+    }
+    .swagger-ui .opblock-get    .opblock-summary-method { background: rgba(74,222,128,.15) !important; color: var(--green) !important; border: 1px solid rgba(74,222,128,.3) !important; }
+    .swagger-ui .opblock-post   .opblock-summary-method { background: rgba(96,165,250,.15) !important; color: var(--blue)  !important; border: 1px solid rgba(96,165,250,.3) !important; }
+    .swagger-ui .opblock-patch  .opblock-summary-method { background: rgba(251,146,60,.15)  !important; color: var(--orange)!important; border: 1px solid rgba(251,146,60,.3) !important; }
+    .swagger-ui .opblock-delete .opblock-summary-method { background: rgba(248,113,113,.15) !important; color: var(--red)   !important; border: 1px solid rgba(248,113,113,.3) !important; }
+    .swagger-ui .opblock-get    { border-left: 3px solid var(--green) !important; }
+    .swagger-ui .opblock-post   { border-left: 3px solid var(--blue)  !important; }
+    .swagger-ui .opblock-patch  { border-left: 3px solid var(--orange)!important; }
+    .swagger-ui .opblock-delete { border-left: 3px solid var(--red)   !important; }
+
+    /* ── INNER CONTENT ─────────────────────────────── */
+    .swagger-ui .opblock-description-wrapper p,
+    .swagger-ui .markdown p,
+    .swagger-ui .renderedMarkdown p { color: #94a3b8 !important; }
+    .swagger-ui .opblock-section-header {
+      background: var(--surface2) !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    .swagger-ui .opblock-section-header h4 { color: var(--text) !important; font-size: .8rem !important; }
+    .swagger-ui table thead tr { background: var(--surface2) !important; }
+    .swagger-ui table thead tr th { color: var(--gold) !important; font-size: .72rem !important; letter-spacing: .08em !important; border: none !important; }
+    .swagger-ui table tbody tr:hover { background: rgba(255,255,255,.02) !important; }
+    .swagger-ui table tbody tr td { color: var(--text) !important; border-color: var(--border) !important; font-size: .85rem !important; }
+    .swagger-ui .parameter__name { font-family: 'JetBrains Mono', monospace !important; color: var(--teal) !important; font-size: .85rem !important; }
+    .swagger-ui .parameter__type { color: var(--muted) !important; font-size: .75rem !important; }
+    .swagger-ui .parameter__deprecated { color: var(--red) !important; }
+    .swagger-ui .parameter__in { color: var(--purple) !important; font-size: .7rem !important; }
+
+    /* ── SCHEMA / MODELS ───────────────────────────── */
+    .swagger-ui .model-container,
+    .swagger-ui section.models { background: var(--surface) !important; border: 1px solid var(--border) !important; border-radius: 8px !important; }
+    .swagger-ui .model-box { background: var(--surface2) !important; }
+    .swagger-ui .model-title { color: var(--gold) !important; font-family: 'Space Grotesk', sans-serif !important; }
+    .swagger-ui .model { color: var(--text) !important; }
+    .swagger-ui .prop-type { color: var(--teal) !important; }
+    .swagger-ui .prop-format { color: var(--purple) !important; }
+    .swagger-ui section.models h4 { color: var(--text) !important; }
+
+    /* ── CODE / EXAMPLES ───────────────────────────── */
+    .swagger-ui .highlight-code,
+    .swagger-ui .microlight {
+      background: var(--surface2) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: var(--radius) !important;
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: .8rem !important;
+      color: var(--text) !important;
+    }
+    .swagger-ui .response-col_status { color: var(--text) !important; font-family: 'JetBrains Mono', monospace !important; font-weight: 600 !important; }
+    .swagger-ui .response-col_status .response-undocumented { color: var(--muted) !important; }
+    .swagger-ui .response-col_description__inner p { color: #94a3b8 !important; }
+    /* Status code colors */
+    .swagger-ui tr.response:has(.response-col_status:first-child) td { }
+
+    /* ── INPUTS ────────────────────────────────────── */
+    .swagger-ui input[type="text"],
+    .swagger-ui input[type="email"],
+    .swagger-ui textarea,
+    .swagger-ui select {
+      background: var(--surface2) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: var(--radius) !important;
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: .85rem !important;
+    }
+    .swagger-ui input:focus, .swagger-ui textarea:focus {
+      border-color: var(--teal) !important;
+      outline: none !important;
+    }
+
+    /* ── BUTTONS ───────────────────────────────────── */
+    .swagger-ui .btn {
+      font-family: 'Space Grotesk', sans-serif !important;
+      font-weight: 500 !important;
+      border-radius: var(--radius) !important;
+      font-size: .82rem !important;
+    }
+    .swagger-ui .btn.execute {
+      background: var(--teal) !important;
+      border-color: var(--teal) !important;
+      color: #0b0e14 !important;
+      font-weight: 600 !important;
+    }
+    .swagger-ui .btn.execute:hover { background: #14b8a6 !important; }
+    .swagger-ui .btn.cancel { background: var(--surface2) !important; color: var(--text) !important; border-color: var(--border) !important; }
+    .swagger-ui .btn.try-out__btn { background: transparent !important; color: var(--gold) !important; border: 1px solid rgba(240,192,64,.4) !important; }
+    .swagger-ui .btn.try-out__btn:hover { background: rgba(240,192,64,.1) !important; }
+
+    /* ── AUTHORIZE BUTTON ──────────────────────────── */
+    .swagger-ui .btn.authorize {
+      background: rgba(240,192,64,.1) !important;
+      color: var(--gold) !important;
+      border: 1px solid rgba(240,192,64,.4) !important;
+    }
+    .swagger-ui .btn.authorize svg { fill: var(--gold) !important; }
+    .swagger-ui .authorization__btn { padding: .3rem .8rem !important; }
+
+    /* ── AUTH MODAL ────────────────────────────────── */
+    .swagger-ui .dialog-ux .modal-ux {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 10px !important;
+    }
+    .swagger-ui .dialog-ux .modal-ux-header { border-bottom: 1px solid var(--border) !important; background: var(--surface2) !important; }
+    .swagger-ui .dialog-ux .modal-ux-header h3 { color: var(--text) !important; }
+    .swagger-ui .dialog-ux .modal-ux-content p,
+    .swagger-ui .dialog-ux .modal-ux-content label { color: #94a3b8 !important; }
+    .swagger-ui .auth-container code { color: var(--teal) !important; background: var(--surface2) !important; }
+
+    /* ── TOPBAR OVERRIDE ───────────────────────────── */
+    .swagger-ui .topbar { display: none !important; }
+    .swagger-ui .information-container { margin-bottom: 1.5rem !important; }
+
+    /* ── SCHEME / SERVER SELECTOR ──────────────────── */
+    .swagger-ui .scheme-container {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 8px !important;
+      padding: 1rem 1.5rem !important;
+      margin-bottom: 1.5rem !important;
+      box-shadow: none !important;
+    }
+    .swagger-ui .servers > label,
+    .swagger-ui .schemes > label { color: var(--gold) !important; font-size: .72rem !important; letter-spacing: .1em !important; text-transform: uppercase !important; }
+    .swagger-ui .servers select { background: var(--surface2) !important; color: var(--text) !important; border-color: var(--border) !important; }
+
+    /* ── LOADING ───────────────────────────────────── */
+    .swagger-ui .loading-container { background: var(--bg) !important; }
+    .swagger-ui .loading-container .loading::after { border-top-color: var(--gold) !important; }
+
+    /* ── SCROLLBAR ─────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    /* ── LIVE EXAMPLES SECTION ─────────────────────── */
+    .swagger-ui .examples-select { background: var(--surface2) !important; border-color: var(--border) !important; color: var(--text) !important; }
+    .swagger-ui .tab li { color: var(--muted) !important; }
+    .swagger-ui .tab li.active { color: var(--text) !important; border-bottom: 2px solid var(--teal) !important; }
+
+    /* ── EXPAND/COLLAPSE ───────────────────────────── */
+    .swagger-ui .expand-operation svg,
+    .swagger-ui .arrow { fill: var(--muted) !important; }
+
+    /* ── MISC ──────────────────────────────────────── */
+    .swagger-ui .wrapper { padding: 0 !important; }
+    .swagger-ui .info hgroup.main { margin-bottom: 1.5rem !important; }
+    .swagger-ui .info .base-url { color: var(--muted) !important; font-family: 'JetBrains Mono', monospace !important; font-size: .8rem !important; }
+    .swagger-ui .response-controls { background: var(--surface2) !important; border-top: 1px solid var(--border) !important; }
+    .swagger-ui .copy-to-clipboard { background: var(--surface2) !important; border: 1px solid var(--border) !important; }
+    .swagger-ui .copy-to-clipboard:hover { background: var(--border) !important; }
+    .swagger-ui .copy-to-clipboard button { color: var(--muted) !important; }
+    .swagger-ui .markdown code,
+    .swagger-ui .renderedMarkdown code {
+      background: var(--surface2) !important;
+      color: var(--teal) !important;
+      font-family: 'JetBrains Mono', monospace !important;
+      padding: .1rem .35rem !important;
+      border-radius: 3px !important;
+      font-size: .82rem !important;
+    }
+    .swagger-ui .markdown table,
+    .swagger-ui .renderedMarkdown table {
+      border-collapse: collapse !important;
+      width: 100% !important;
+      margin: .8rem 0 !important;
+    }
+    .swagger-ui .markdown table th,
+    .swagger-ui .renderedMarkdown table th {
+      background: var(--surface2) !important;
+      color: var(--gold) !important;
+      padding: .5rem .8rem !important;
+      text-align: left !important;
+      font-size: .75rem !important;
+      letter-spacing: .06em !important;
+      text-transform: uppercase !important;
+    }
+    .swagger-ui .markdown table td,
+    .swagger-ui .renderedMarkdown table td {
+      padding: .5rem .8rem !important;
+      border-bottom: 1px solid var(--border) !important;
+      color: #94a3b8 !important;
+      font-size: .85rem !important;
+    }
+    .swagger-ui .opblock-description-wrapper { padding: 1rem !important; }
+    .swagger-ui .required { color: var(--red) !important; }
+    .swagger-ui .renderedMarkdown blockquote {
+      border-left: 3px solid var(--gold) !important;
+      background: rgba(240,192,64,.06) !important;
+      padding: .8rem 1rem !important;
+      margin: .8rem 0 !important;
+      color: #94a3b8 !important;
+    }
+  </style>
+</head>
+<body>
+
+<!-- STICKY HEADER -->
+<header class="swagger-header">
+  <div class="header-brand">
+    <div class="header-icon">🏦</div>
+    <div>
+      <div class="header-title">Banking API <span>Docs</span></div>
+    </div>
+    <span class="header-badge">v1.0.0 · OpenAPI 3.1</span>
+  </div>
+  <div class="header-right">
+    <div class="auth-info">x-api-key: BANK_SECRET_KEY_2024</div>
+  </div>
+</header>
+
+<div id="swagger-ui"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-standalone-preset.min.js"></script>
+<script>
+
+// ── OPENAPI SPEC (inline) ──────────────────────────────────────────────────
+const spec = {
+  openapi: "3.1.0",
+  info: {
+    title: "Banking Transaction Management API",
+    version: "1.0.0",
+    description: `## 🏦 API de Gestion des Transactions Bancaires
+
+API RESTful permettant la gestion complète des utilisateurs, comptes bancaires et transactions financières (dépôts, retraits, virements).
+
+### Authentification
+Toutes les routes protégées requièrent le header **\`x-api-key\`** :
+\`\`\`
+x-api-key: BANK_SECRET_KEY_2024
+\`\`\`
+
+### Format des réponses
+\`\`\`json
+{
+  "success": true,
+  "data": { ... },
+  "timestamp": "2025-04-15T10:00:00.000Z"
+}
+\`\`\`
+
+### Codes HTTP
+| Code | Signification |
+|------|--------------|
+| 200 | Succès |
+| 201 | Ressource créée |
+| 400 | Champs manquants ou invalides |
+| 401 | Authentification requise |
+| 404 | Ressource introuvable |
+| 409 | Conflit (email déjà utilisé) |
+| 422 | Solde insuffisant |
+| 500 | Erreur interne serveur |`,
+    contact: { name: "Support Technique", email: "api-support@banking.com" },
+    license: { name: "Proprietary – EULA v1.0", url: "https://banking.com/license" }
+  },
+  servers: [
+    { url: "http://localhost:3000/api", description: "Développement local" },
+    { url: "https://api.banking.com/v1", description: "Production" }
+  ],
+  tags: [
+    { name: "Health", description: "Statut de l'API" },
+    { name: "Users", description: "Gestion des utilisateurs du système" },
+    { name: "Transactions", description: "Opérations financières — dépôts, retraits, virements" },
+    { name: "Accounts", description: "Consultation des comptes bancaires" }
+  ],
+  components: {
+    securitySchemes: {
+      ApiKeyAuth: { type: "apiKey", in: "header", name: "x-api-key", description: "Clé d'API à inclure dans chaque requête protégée." }
+    },
+    schemas: {
+      SuccessResponse: {
+        type: "object",
+        properties: {
+          success: { type: "boolean", example: true },
+          data: { type: "object" },
+          timestamp: { type: "string", format: "date-time", example: "2025-04-15T10:00:00.000Z" }
+        }
+      },
+      ErrorResponse: {
+        type: "object",
+        properties: {
+          success: { type: "boolean", example: false },
+          error: { type: "string", example: "Missing fields: email" },
+          timestamp: { type: "string", format: "date-time" }
+        }
+      },
+      UserRole: { type: "string", enum: ["CLIENT","AGENT","ADMIN"] },
+      UserStatus: { type: "string", enum: ["ACTIVE","SUSPENDED","DELETED"] },
+      User: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid", readOnly: true, example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
+          firstName: { type: "string", example: "Amara" },
+          lastName: { type: "string", example: "Diallo" },
+          email: { type: "string", format: "email", example: "amara.diallo@email.com" },
+          phone: { type: "string", example: "+22507000000" },
+          role: { "$ref": "#/components/schemas/UserRole" },
+          status: { "$ref": "#/components/schemas/UserStatus" },
+          createdAt: { type: "string", format: "date-time", readOnly: true },
+          updatedAt: { type: "string", format: "date-time", readOnly: true }
+        }
+      },
+      CreateUserRequest: {
+        type: "object",
+        required: ["firstName","lastName","email","phone"],
+        properties: {
+          firstName: { type: "string", example: "Amara" },
+          lastName: { type: "string", example: "Diallo" },
+          email: { type: "string", format: "email", example: "amara.diallo@email.com" },
+          phone: { type: "string", example: "+22507000000" },
+          role: { "$ref": "#/components/schemas/UserRole" }
+        }
+      },
+      UpdateUserRequest: {
+        type: "object",
+        properties: {
+          firstName: { type: "string", example: "Amara" },
+          lastName: { type: "string", example: "Diallo" },
+          phone: { type: "string", example: "+22507111111" },
+          status: { "$ref": "#/components/schemas/UserStatus" }
+        }
+      },
+      Pagination: {
+        type: "object",
+        properties: {
+          total: { type: "integer", example: 42 },
+          page: { type: "integer", example: 1 },
+          limit: { type: "integer", example: 20 },
+          totalPages: { type: "integer", example: 3 }
+        }
+      },
+      Account: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid", readOnly: true },
+          userId: { type: "string", format: "uuid" },
+          accountNumber: { type: "string", example: "BK-1713175200000" },
+          type: { type: "string", enum: ["COURANT","EPARGNE"], example: "COURANT" },
+          balance: { type: "number", format: "float", example: 150000 },
+          currency: { type: "string", example: "XOF" },
+          status: { type: "string", enum: ["ACTIVE","SUSPENDED","CLOSED"], example: "ACTIVE" },
+          createdAt: { type: "string", format: "date-time", readOnly: true }
+        }
+      },
+      TransactionType: {
+        type: "string",
+        enum: ["DEPOT","RETRAIT","VIREMENT"],
+        description: "**DEPOT** : Crédit · **RETRAIT** : Débit · **VIREMENT** : Transfert inter-comptes"
+      },
+      TransactionStatus: { type: "string", enum: ["PENDING","COMPLETED","FAILED","CANCELLED"] },
+      Transaction: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid", readOnly: true },
+          reference: { type: "string", example: "TXN-1713175200000", readOnly: true },
+          type: { "$ref": "#/components/schemas/TransactionType" },
+          amount: { type: "number", format: "float", example: 50000 },
+          currency: { type: "string", example: "XOF" },
+          fromAccountId: { type: "string", format: "uuid" },
+          toAccountId: { type: "string", format: "uuid", nullable: true },
+          description: { type: "string", example: "Paiement loyer avril" },
+          status: { "$ref": "#/components/schemas/TransactionStatus" },
+          balanceAfter: { type: "number", format: "float", example: 100000, description: "Solde du compte source après l'opération" },
+          createdAt: { type: "string", format: "date-time", readOnly: true }
+        }
+      },
+      CreateTransactionRequest: {
+        type: "object",
+        required: ["type","amount","fromAccountId"],
+        properties: {
+          type: { "$ref": "#/components/schemas/TransactionType" },
+          amount: { type: "number", format: "float", minimum: 0.01, example: 50000 },
+          fromAccountId: { type: "string", format: "uuid", example: "b2c3d4e5-f6a7-8901-bcde-f12345678901" },
+          toAccountId: { type: "string", format: "uuid", nullable: true, description: "Obligatoire uniquement pour VIREMENT" },
+          description: { type: "string", example: "Virement mensuel" },
+          currency: { type: "string", default: "XOF", example: "XOF" }
+        }
+      }
+    }
+  },
+  security: [{ ApiKeyAuth: [] }],
+  paths: {
+    "/health": {
+      get: {
+        tags: ["Health"], summary: "Vérifier l'état de l'API",
+        description: "Endpoint public — aucune authentification requise.",
+        security: [],
+        responses: {
+          "200": {
+            description: "API opérationnelle",
+            content: {
+              "application/json": {
+                schema: { type: "object", properties: { status: {type:"string"}, service: {type:"string"}, version: {type:"string"} } },
+                example: { status: "OK", service: "Banking API", version: "1.0.0" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      post: {
+        tags: ["Users"], summary: "Créer un utilisateur",
+        description: "Enregistre un nouvel utilisateur. Si le rôle est **CLIENT**, un compte bancaire COURANT en XOF est automatiquement créé.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { "$ref": "#/components/schemas/CreateUserRequest" },
+              examples: {
+                client: { summary: "Créer un client", value: { firstName:"Amara", lastName:"Diallo", email:"amara.diallo@email.com", phone:"+22507000000", role:"CLIENT" } },
+                agent:  { summary: "Créer un agent",  value: { firstName:"Fatou", lastName:"Koné",   email:"fatou.kone@banque.com",    phone:"+22507111111", role:"AGENT"  } }
+              }
+            }
+          }
+        },
+        responses: {
+          "201": { description: "Utilisateur créé", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" }, example: { success:true, timestamp:"2025-04-15T10:00:00.000Z", data: { user: { id:"a1b2c3d4-...", firstName:"Amara", lastName:"Diallo", email:"amara.diallo@email.com", phone:"+22507000000", role:"CLIENT", status:"ACTIVE", createdAt:"2025-04-15T10:00:00.000Z", updatedAt:"2025-04-15T10:00:00.000Z" }, account: { id:"b2c3d4e5-...", accountNumber:"BK-1713175200000", type:"COURANT", balance:0, currency:"XOF", status:"ACTIVE" } } } } } },
+          "400": { description: "Champs manquants", content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" }, example: { success:false, error:"Missing fields: email, phone", timestamp:"2025-04-15T10:00:00.000Z" } } } },
+          "401": { description: "Non autorisé",      content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "409": { description: "Email déjà utilisé",content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" }, example: { success:false, error:"Email 'amara.diallo@email.com' already registered", timestamp:"2025-04-15T10:00:00.000Z" } } } }
+        }
+      },
+      get: {
+        tags: ["Users"], summary: "Lister les utilisateurs",
+        description: "Retourne la liste paginée des utilisateurs avec filtres optionnels.",
+        parameters: [
+          { name:"page",   in:"query", schema:{ type:"integer", default:1, minimum:1 },     description:"Numéro de page" },
+          { name:"limit",  in:"query", schema:{ type:"integer", default:20, maximum:100 },  description:"Éléments par page" },
+          { name:"role",   in:"query", schema:{ "$ref":"#/components/schemas/UserRole" },   description:"Filtrer par rôle" },
+          { name:"status", in:"query", schema:{ "$ref":"#/components/schemas/UserStatus" }, description:"Filtrer par statut" },
+          { name:"search", in:"query", schema:{ type:"string" }, example:"amara",           description:"Recherche textuelle" }
+        ],
+        responses: {
+          "200": { description: "Liste paginée", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" } } } },
+          "401": { description: "Non autorisé", content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/users/{id}": {
+      parameters: [{ name:"id", in:"path", required:true, schema:{ type:"string", format:"uuid" }, description:"UUID de l'utilisateur" }],
+      get: {
+        tags: ["Users"], summary: "Consulter un utilisateur",
+        description: "Retourne le profil complet avec les comptes bancaires associés.",
+        responses: {
+          "200": { description: "Profil utilisateur", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" } } } },
+          "401": { description: "Non autorisé",       content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { description: "Introuvable",         content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      patch: {
+        tags: ["Users"], summary: "Modifier un utilisateur",
+        description: "Mise à jour partielle. Champs modifiables : `firstName`, `lastName`, `phone`, `status`.\n\n> `email` et `role` sont **immuables**.",
+        requestBody: { required:true, content: { "application/json": { schema: { "$ref":"#/components/schemas/UpdateUserRequest" }, example: { phone:"+22507999999", status:"SUSPENDED" } } } },
+        responses: {
+          "200": { description: "Utilisateur mis à jour", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" } } } },
+          "401": { description: "Non autorisé",            content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { description: "Introuvable",              content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      delete: {
+        tags: ["Users"], summary: "Désactiver un utilisateur",
+        description: "**Suppression logique (soft delete).** Le statut passe à `DELETED`. Les données sont conservées pour audit.",
+        responses: {
+          "200": { description: "Désactivé", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" }, example: { success:true, data:{ message:"User deactivated successfully" }, timestamp:"2025-04-15T10:00:00.000Z" } } } },
+          "401": { description: "Non autorisé", content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { description: "Introuvable",   content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/transactions": {
+      post: {
+        tags: ["Transactions"], summary: "Créer une transaction",
+        description: `Exécute une opération financière atomique.
+
+| Type | Description | \`toAccountId\` |
+|------|-------------|----------------|
+| \`DEPOT\` | Crédit sur le compte source | Non requis |
+| \`RETRAIT\` | Débit du compte source | Non requis |
+| \`VIREMENT\` | Transfert entre deux comptes | **Obligatoire** |
+
+> ⚠️ Un **HTTP 422** est retourné si le solde est insuffisant pour un RETRAIT ou VIREMENT.`,
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { "$ref": "#/components/schemas/CreateTransactionRequest" },
+              examples: {
+                depot:    { summary:"Dépôt 100 000 XOF",  value:{ type:"DEPOT",    amount:100000, fromAccountId:"b2c3d4e5-f6a7-8901-bcde-f12345678901", description:"Dépôt espèces guichet" } },
+                retrait:  { summary:"Retrait 30 000 XOF", value:{ type:"RETRAIT",  amount:30000,  fromAccountId:"b2c3d4e5-f6a7-8901-bcde-f12345678901", description:"Retrait DAB" } },
+                virement: { summary:"Virement 50 000 XOF",value:{ type:"VIREMENT", amount:50000,  fromAccountId:"b2c3d4e5-f6a7-8901-bcde-f12345678901", toAccountId:"c3d4e5f6-a7b8-9012-cdef-123456789012", description:"Virement loyer" } }
+              }
+            }
+          }
+        },
+        responses: {
+          "201": { description: "Transaction exécutée", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" } } } },
+          "400": { description: "Paramètres invalides", content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { description: "Non autorisé",          content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { description: "Compte introuvable",    content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "422": { description: "Solde insuffisant",     content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" }, example:{ success:false, error:"Insufficient balance", timestamp:"2025-04-15T10:00:00.000Z" } } } }
+        }
+      },
+      get: {
+        tags: ["Transactions"], summary: "Lister les transactions",
+        description: "Retourne toutes les transactions paginées, triées par date décroissante.",
+        parameters: [
+          { name:"page",      in:"query", schema:{ type:"integer", default:1 } },
+          { name:"limit",     in:"query", schema:{ type:"integer", default:20, maximum:100 } },
+          { name:"type",      in:"query", schema:{ "$ref":"#/components/schemas/TransactionType" } },
+          { name:"status",    in:"query", schema:{ "$ref":"#/components/schemas/TransactionStatus" } },
+          { name:"accountId", in:"query", schema:{ type:"string", format:"uuid" }, description:"Filtrer par compte (source ou destination)" },
+          { name:"dateFrom",  in:"query", schema:{ type:"string", format:"date-time" }, example:"2025-01-01T00:00:00Z" },
+          { name:"dateTo",    in:"query", schema:{ type:"string", format:"date-time" }, example:"2025-12-31T23:59:59Z" }
+        ],
+        responses: {
+          "200": { description: "Liste paginée", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" } } } },
+          "401": { description: "Non autorisé",  content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/transactions/{id}": {
+      get: {
+        tags: ["Transactions"], summary: "Consulter une transaction",
+        description: "Retourne le détail complet d'une transaction par son identifiant.",
+        parameters: [{ name:"id", in:"path", required:true, schema:{ type:"string", format:"uuid" }, description:"UUID de la transaction" }],
+        responses: {
+          "200": { description: "Détail de la transaction", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" } } } },
+          "401": { description: "Non autorisé",              content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { description: "Transaction introuvable",   content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/accounts/{id}/balance": {
+      get: {
+        tags: ["Accounts"], summary: "Consulter le solde",
+        description: "Retourne le solde en temps réel d'un compte bancaire, horodaté.",
+        parameters: [{ name:"id", in:"path", required:true, schema:{ type:"string", format:"uuid" }, description:"UUID du compte bancaire" }],
+        responses: {
+          "200": { description: "Solde du compte", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" }, example:{ success:true, data:{ accountNumber:"BK-1713175200000", balance:150000, currency:"XOF", asOf:"2025-04-15T10:00:00.000Z" }, timestamp:"2025-04-15T10:00:00.000Z" } } } },
+          "401": { description: "Non autorisé",    content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { description: "Compte introuvable",content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/accounts/{id}/statement": {
+      get: {
+        tags: ["Accounts"], summary: "Relevé de compte",
+        description: "Retourne l'historique complet des transactions du compte (entrantes + sortantes), triées par date décroissante.",
+        parameters: [{ name:"id", in:"path", required:true, schema:{ type:"string", format:"uuid" }, description:"UUID du compte bancaire" }],
+        responses: {
+          "200": { description: "Relevé de compte", content: { "application/json": { schema: { "$ref": "#/components/schemas/SuccessResponse" } } } },
+          "401": { description: "Non autorisé",      content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { description: "Compte introuvable",content: { "application/json": { schema: { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    }
+  }
+};
+
+// ── INIT SWAGGER UI ────────────────────────────────────────────────────────
+window.onload = () => {
+  SwaggerUIBundle({
+    spec,
+    dom_id: '#swagger-ui',
+    deepLinking: true,
+    presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+    plugins: [SwaggerUIBundle.plugins.DownloadUrl],
+    layout: "StandaloneLayout",
+    defaultModelsExpandDepth: 1,
+    defaultModelExpandDepth: 2,
+    docExpansion: "list",
+    filter: true,
+    tryItOutEnabled: false,
+    syntaxHighlight: { activated: true, theme: "monokai" },
+    requestInterceptor: (req) => {
+      // Pre-fill the API key header for all try-it-out calls
+      if (!req.headers['x-api-key']) {
+        req.headers['x-api-key'] = 'BANK_SECRET_KEY_2024';
+      }
+      return req;
+    }
+  });
+};
+</script>
+</body>
+</html>

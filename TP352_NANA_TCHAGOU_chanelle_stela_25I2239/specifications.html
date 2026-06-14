@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Spécifications – Système de Gestion des Transactions Bancaires</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --ink:    #0d1117;
+    --paper:  #f5f0e8;
+    --gold:   #b8860b;
+    --gold2:  #d4a017;
+    --red:    #8b1a1a;
+    --teal:   #1a5c5c;
+    --rule:   #c8b89a;
+    --light:  #ede8dc;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.75;
+    font-size: 15px;
+  }
+
+  /* ── COVER ─────────────────────────── */
+  .cover {
+    background: var(--ink);
+    color: var(--paper);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8vw 10vw;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(184,134,11,.12) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(184,134,11,.08) 40px);
+  }
+  .cover-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem;
+    letter-spacing: .2em;
+    color: var(--gold2);
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+    position: relative;
+  }
+  .cover h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 6vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1.05;
+    position: relative;
+    max-width: 820px;
+  }
+  .cover h1 em {
+    font-style: normal;
+    color: var(--gold2);
+  }
+  .cover-meta {
+    margin-top: 4rem;
+    display: flex;
+    gap: 4rem;
+    position: relative;
+  }
+  .cover-meta-item label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem;
+    letter-spacing: .18em;
+    color: var(--gold2);
+    text-transform: uppercase;
+    margin-bottom: .3rem;
+  }
+  .cover-meta-item span {
+    font-size: .95rem;
+    color: var(--paper);
+  }
+  .cover-rule {
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+    margin: 4rem 0 3rem;
+    position: relative;
+  }
+
+  /* ── LAYOUT ─────────────────────────── */
+  .doc-wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 6rem 5vw 8rem;
+  }
+
+  /* ── TOC ────────────────────────────── */
+  .toc {
+    border: 2px solid var(--rule);
+    padding: 2.5rem 3rem;
+    margin-bottom: 5rem;
+    position: relative;
+  }
+  .toc::before {
+    content: 'TABLE DES MATIÈRES';
+    font-family: 'DM Mono', monospace;
+    font-size: .6rem;
+    letter-spacing: .25em;
+    position: absolute;
+    top: -0.55rem;
+    left: 2rem;
+    background: var(--paper);
+    padding: 0 .6rem;
+    color: var(--gold);
+  }
+  .toc ol { padding-left: 1.2rem; counter-reset: toc; list-style: none; }
+  .toc > ol > li { counter-increment: toc; margin-bottom: .5rem; }
+  .toc > ol > li::before {
+    content: counter(toc) '.';
+    font-family: 'DM Mono', monospace;
+    font-size: .8rem;
+    color: var(--gold);
+    margin-right: .6rem;
+  }
+  .toc a { color: var(--ink); text-decoration: none; font-weight: 400; }
+  .toc a:hover { color: var(--gold); text-decoration: underline; }
+  .toc .sub { font-size: .88rem; color: #555; margin-left: 2.5rem; margin-top: .2rem; list-style: none; }
+  .toc .sub li::before { content: '—  '; color: var(--rule); }
+
+  /* ── SECTION ────────────────────────── */
+  .section { margin-bottom: 5rem; }
+  .section-num {
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem;
+    letter-spacing: .22em;
+    color: var(--gold);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: .6rem;
+  }
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid var(--rule);
+    color: var(--ink);
+  }
+  h3 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin: 2.5rem 0 1rem;
+    color: var(--teal);
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+  }
+  h3::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+
+  p { margin-bottom: 1rem; max-width: 72ch; }
+
+  /* ── TABLES ─────────────────────────── */
+  .spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0 2.5rem;
+    font-size: .88rem;
+  }
+  .spec-table thead tr {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .spec-table thead th {
+    padding: .7rem 1.2rem;
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem;
+    letter-spacing: .12em;
+    font-weight: 500;
+  }
+  .spec-table tbody tr { border-bottom: 1px solid var(--rule); }
+  .spec-table tbody tr:hover { background: var(--light); }
+  .spec-table td {
+    padding: .75rem 1.2rem;
+    vertical-align: top;
+  }
+  .spec-table td:first-child { font-family: 'DM Mono', monospace; font-size: .82rem; color: var(--teal); font-weight: 500; }
+
+  /* ── TAGS ───────────────────────────── */
+  .tag {
+    display: inline-block;
+    padding: .15rem .6rem;
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: .68rem;
+    letter-spacing: .06em;
+    font-weight: 500;
+    margin-right: .3rem;
+  }
+  .tag-high   { background: #fdecea; color: var(--red);  border: 1px solid #f5b8b4; }
+  .tag-med    { background: #fef6e4; color: #8b5e00; border: 1px solid #f0d080; }
+  .tag-low    { background: #e6f4ea; color: #2d6a4f; border: 1px solid #a8d5b5; }
+  .tag-tech   { background: #e8f0fe; color: #1a3a8f; border: 1px solid #aac0f8; }
+
+  /* ── ENDPOINT CARD ──────────────────── */
+  .endpoint-grid { display: grid; gap: 1rem; margin: 1.5rem 0; }
+  .endpoint-card {
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--teal);
+    padding: 1rem 1.4rem;
+    background: var(--light);
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    align-items: center;
+    gap: 1rem;
+  }
+  .method {
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem;
+    font-weight: 500;
+    padding: .3rem .5rem;
+    border-radius: 3px;
+    text-align: center;
+  }
+  .GET    { background: #e6f4ea; color: #2d6a4f; }
+  .POST   { background: #e8f0fe; color: #1a3a8f; }
+  .PATCH  { background: #fff8e1; color: #8b5e00; }
+  .DELETE { background: #fdecea; color: var(--red); }
+  .endpoint-path { font-family: 'DM Mono', monospace; font-size: .82rem; }
+  .endpoint-desc { font-size: .85rem; color: #444; }
+
+  /* ── CALLOUT ────────────────────────── */
+  .callout {
+    border-left: 4px solid var(--gold);
+    background: #fdf8ed;
+    padding: 1rem 1.5rem;
+    margin: 1.5rem 0;
+    font-size: .9rem;
+  }
+  .callout.danger { border-color: var(--red); background: #fdf0ef; }
+  .callout.info   { border-color: var(--teal); background: #eef7f7; }
+
+  /* ── LICENSE BOX ────────────────────── */
+  .license-box {
+    border: 2px solid var(--ink);
+    padding: 2.5rem;
+    position: relative;
+    margin-top: 2rem;
+  }
+  .license-box::before {
+    content: 'CONTRAT DE LICENCE';
+    font-family: 'DM Mono', monospace;
+    font-size: .6rem;
+    letter-spacing: .25em;
+    position: absolute;
+    top: -0.55rem;
+    left: 1.5rem;
+    background: var(--paper);
+    padding: 0 .6rem;
+    color: var(--gold);
+  }
+  .license-clause { margin-bottom: 1.2rem; }
+  .license-clause strong {
+    font-family: 'DM Mono', monospace;
+    font-size: .8rem;
+    color: var(--teal);
+    display: block;
+    margin-bottom: .3rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+
+  /* ── FOOTER ─────────────────────────── */
+  footer {
+    text-align: center;
+    padding: 3rem;
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem;
+    color: #888;
+    border-top: 1px solid var(--rule);
+    letter-spacing: .1em;
+  }
+
+  @media print {
+    .cover { page-break-after: always; min-height: auto; padding: 4rem; }
+    body { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ PAGE DE COUVERTURE ══════════════ -->
+<div class="cover">
+  <div class="cover-badge">Document Officiel — Version 1.0.0</div>
+  <h1>Spécifications du Système de Gestion des <em>Transactions Bancaires</em></h1>
+  <div class="cover-rule"></div>
+  <div class="cover-meta">
+    <div class="cover-meta-item"><label>Date</label><span>Avril 2025</span></div>
+    <div class="cover-meta-item"><label>Statut</label><span>Approuvé</span></div>
+    <div class="cover-meta-item"><label>Périmètre</label><span>API · Interface Admin · Licence</span></div>
+  </div>
+</div>
+
+<!-- ══════════════ CONTENU ══════════════ -->
+<div class="doc-wrap">
+
+  <!-- TABLE DES MATIÈRES -->
+  <div class="toc">
+    <ol>
+      <li><a href="#s1">Introduction & Contexte</a></li>
+      <li><a href="#s2">Spécifications Fonctionnelles</a>
+        <ul class="sub">
+          <li>Gestion des utilisateurs</li>
+          <li>Gestion des comptes bancaires</li>
+          <li>Gestion des transactions</li>
+          <li>Interface d'administration</li>
+        </ul>
+      </li>
+      <li><a href="#s3">Spécifications Non-Fonctionnelles</a>
+        <ul class="sub">
+          <li>Performance</li>
+          <li>Sécurité</li>
+          <li>Disponibilité & Résilience</li>
+        </ul>
+      </li>
+      <li><a href="#s4">Architecture & Endpoints API</a></li>
+      <li><a href="#s5">Interface Administrateur</a></li>
+      <li><a href="#s6">Licence Utilisateur</a></li>
+    </ol>
+  </div>
+
+  <!-- ══ 1. INTRODUCTION ══ -->
+  <div class="section" id="s1">
+    <span class="section-num">Section 01</span>
+    <h2>Introduction &amp; Contexte</h2>
+    <p>Ce document décrit l'ensemble des spécifications fonctionnelles et non-fonctionnelles du <strong>Système de Gestion des Transactions Bancaires (SGTB)</strong>, une plateforme backend exposée sous forme d'API RESTful destinée aux institutions financières, fintech et organismes de microfinance.</p>
+    <p>Le système permet la création et la gestion de comptes, l'exécution de transactions (dépôts, retraits, virements), la consultation en temps réel des soldes et relevés, ainsi qu'une interface d'administration sécurisée.</p>
+    <div class="callout info">
+      <strong>Périmètre du document :</strong> Ce cahier des charges couvre l'API métier, l'interface d'administration et les termes de la licence d'utilisation du logiciel.
+    </div>
+  </div>
+
+  <!-- ══ 2. SPÉCIFICATIONS FONCTIONNELLES ══ -->
+  <div class="section" id="s2">
+    <span class="section-num">Section 02</span>
+    <h2>Spécifications Fonctionnelles</h2>
+
+    <h3>2.1 — Gestion des Utilisateurs</h3>
+    <table class="spec-table">
+      <thead><tr><th>Réf.</th><th>Fonctionnalité</th><th>Description</th><th>Priorité</th></tr></thead>
+      <tbody>
+        <tr><td>U-01</td><td>Créer un utilisateur</td><td>Enregistrement d'un nouveau client avec prénom, nom, email, téléphone et rôle (CLIENT / AGENT / ADMIN). Un compte bancaire est automatiquement créé pour les clients.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>U-02</td><td>Lister les utilisateurs</td><td>Récupération paginée des utilisateurs avec filtres par rôle, statut et recherche textuelle.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>U-03</td><td>Consulter un utilisateur</td><td>Affichage du profil complet avec ses comptes bancaires associés.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>U-04</td><td>Modifier un utilisateur</td><td>Mise à jour des champs autorisés (prénom, nom, téléphone, statut).</td><td><span class="tag tag-med">Moyenne</span></td></tr>
+        <tr><td>U-05</td><td>Désactiver un utilisateur</td><td>Suppression logique (soft delete) — le statut passe à DELETED, les données sont conservées.</td><td><span class="tag tag-med">Moyenne</span></td></tr>
+        <tr><td>U-06</td><td>Unicité email</td><td>Rejet d'une création si l'email est déjà enregistré dans le système.</td><td><span class="tag tag-high">Haute</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>2.2 — Gestion des Comptes Bancaires</h3>
+    <table class="spec-table">
+      <thead><tr><th>Réf.</th><th>Fonctionnalité</th><th>Description</th><th>Priorité</th></tr></thead>
+      <tbody>
+        <tr><td>C-01</td><td>Création automatique</td><td>À chaque création d'un client, un compte COURANT en XOF est généré avec un numéro unique BK-XXXXXXXXXX.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>C-02</td><td>Consulter le solde</td><td>Retour du solde en temps réel, horodaté, pour un compte donné.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>C-03</td><td>Relevé de compte</td><td>Liste chronologique de toutes les transactions liées au compte (entrantes et sortantes).</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>C-04</td><td>Multi-devises</td><td>Support extensible à d'autres devises (EUR, USD…) avec conversion future.</td><td><span class="tag tag-low">Basse</span></td></tr>
+        <tr><td>C-05</td><td>Blocage de compte</td><td>Un administrateur peut suspendre un compte (status = SUSPENDED) bloquant toute opération.</td><td><span class="tag tag-med">Moyenne</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>2.3 — Gestion des Transactions</h3>
+    <table class="spec-table">
+      <thead><tr><th>Réf.</th><th>Fonctionnalité</th><th>Description</th><th>Priorité</th></tr></thead>
+      <tbody>
+        <tr><td>T-01</td><td>Dépôt (DEPOT)</td><td>Crédit d'un montant positif sur un compte actif. Mise à jour instantanée du solde.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>T-02</td><td>Retrait (RETRAIT)</td><td>Débit d'un montant sur un compte, avec contrôle de solde suffisant.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>T-03</td><td>Virement (VIREMENT)</td><td>Transfert entre deux comptes actifs. Atomique : débit source + crédit destination.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>T-04</td><td>Référence unique</td><td>Chaque transaction reçoit une référence TXN-XXXXXXXXXX non-modifiable.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>T-05</td><td>Contrôle de solde</td><td>Rejet (HTTP 422) si le solde source est insuffisant pour RETRAIT ou VIREMENT.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>T-06</td><td>Filtrage avancé</td><td>Recherche par type, statut, compte, plage de dates avec pagination.</td><td><span class="tag tag-med">Moyenne</span></td></tr>
+        <tr><td>T-07</td><td>Historique immuable</td><td>Les transactions sont en lecture seule après création (pas de PUT/DELETE).</td><td><span class="tag tag-high">Haute</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>2.4 — Interface d'Administration</h3>
+    <table class="spec-table">
+      <thead><tr><th>Réf.</th><th>Fonctionnalité</th><th>Description</th><th>Priorité</th></tr></thead>
+      <tbody>
+        <tr><td>A-01</td><td>Tableau de bord</td><td>Vue synthétique : nombre d'utilisateurs actifs, volume de transactions du jour, alertes de fraude.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>A-02</td><td>Gestion des utilisateurs</td><td>CRUD complet sur les profils utilisateurs avec vue détaillée et journaux d'audit.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>A-03</td><td>Supervision des transactions</td><td>Recherche et consultation de toutes les transactions, avec export CSV/Excel.</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>A-04</td><td>Blocage de compte</td><td>Suspension / réactivation manuelle d'un compte avec motif obligatoire.</td><td><span class="tag tag-med">Moyenne</span></td></tr>
+        <tr><td>A-05</td><td>Journal d'audit</td><td>Historique horodaté de toutes les actions administratives (qui, quoi, quand).</td><td><span class="tag tag-high">Haute</span></td></tr>
+        <tr><td>A-06</td><td>Rapports financiers</td><td>Génération de rapports PDF mensuels : volumes, soldes agrégés, top transactions.</td><td><span class="tag tag-med">Moyenne</span></td></tr>
+        <tr><td>A-07</td><td>Gestion des droits</td><td>Attribution de rôles (ADMIN, SUPERVISEUR, AGENT) avec permissions granulaires.</td><td><span class="tag tag-med">Moyenne</span></td></tr>
+        <tr><td>A-08</td><td>Détection de fraude</td><td>Alertes automatiques sur transactions inhabituelles (montant > seuil, fréquence élevée).</td><td><span class="tag tag-low">Basse</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══ 3. SPÉCIFICATIONS NON-FONCTIONNELLES ══ -->
+  <div class="section" id="s3">
+    <span class="section-num">Section 03</span>
+    <h2>Spécifications Non-Fonctionnelles</h2>
+
+    <h3>3.1 — Performance</h3>
+    <table class="spec-table">
+      <thead><tr><th>Indicateur</th><th>Exigence</th><th>Méthode de mesure</th></tr></thead>
+      <tbody>
+        <tr><td>Temps de réponse API</td><td>≤ 300 ms (P95) pour 95 % des requêtes en charge normale</td><td>APM / New Relic</td></tr>
+        <tr><td>Débit transactionnel</td><td>≥ 500 transactions/seconde en charge maximale</td><td>Tests de charge k6</td></tr>
+        <tr><td>Pagination</td><td>Toutes les listes paginées, max 100 éléments/page</td><td>Revue de code</td></tr>
+        <tr><td>Temps de démarrage</td><td>Service opérationnel en ≤ 10 secondes après redémarrage</td><td>Script CI/CD</td></tr>
+        <tr><td>Scalabilité horizontale</td><td>Architecture stateless permettant ≥ 10 instances parallèles</td><td>Tests de montée en charge</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.2 — Sécurité</h3>
+    <table class="spec-table">
+      <thead><tr><th>Domaine</th><th>Exigence</th><th>Norme / Standard</th></tr></thead>
+      <tbody>
+        <tr><td>Authentification</td><td>JWT Bearer Token (RS256), expiration 15 min, refresh token 7 jours</td><td>RFC 7519 / OAuth 2.0</td></tr>
+        <tr><td>Autorisation</td><td>RBAC (Role-Based Access Control) : CLIENT, AGENT, ADMIN, SUPERVISEUR</td><td>NIST 800-162</td></tr>
+        <tr><td>Chiffrement transit</td><td>TLS 1.3 obligatoire — TLS 1.0/1.1 désactivés</td><td>PCI-DSS 4.0</td></tr>
+        <tr><td>Chiffrement repos</td><td>Données sensibles (PII) chiffrées en AES-256 en base de données</td><td>ISO/IEC 27001</td></tr>
+        <tr><td>Mots de passe</td><td>Hachage bcrypt (coût ≥ 12), aucun stockage en clair</td><td>OWASP ASVS L2</td></tr>
+        <tr><td>Rate limiting</td><td>100 req/min par IP · 1 000 req/min par token API</td><td>OWASP API Top 10</td></tr>
+        <tr><td>Audit log</td><td>Journalisation immuable de toutes les opérations (UUID, IP, timestamp)</td><td>ISO/IEC 27035</td></tr>
+        <tr><td>Injection</td><td>Validation stricte des entrées, ORM paramétré, rejet des caractères spéciaux</td><td>OWASP Top 10 A03</td></tr>
+        <tr><td>CORS</td><td>Origines autorisées explicitement configurées, wildcard interdit en production</td><td>W3C CORS</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout danger">
+      <strong>⚠ Obligation réglementaire :</strong> Toute transaction ≥ 1 000 000 XOF doit générer une alerte de conformité et être examinée par un agent avant validation (réglementation BCEAO — Instruction n°01-2006).
+    </div>
+
+    <h3>3.3 — Disponibilité &amp; Résilience</h3>
+    <table class="spec-table">
+      <thead><tr><th>Critère</th><th>Exigence</th></tr></thead>
+      <tbody>
+        <tr><td>Disponibilité (SLA)</td><td>99,9 % uptime mensuel (≤ 43,8 min d'indisponibilité/mois)</td></tr>
+        <tr><td>Tolérance aux pannes</td><td>Déploiement multi-zones (min. 2 AZ), failover automatique en ≤ 30 s</td></tr>
+        <tr><td>Sauvegarde</td><td>Backup incrémental toutes les heures, full backup journalier, rétention 90 jours</td></tr>
+        <tr><td>RTO (Recovery Time Objective)</td><td>≤ 1 heure en cas de sinistre majeur</td></tr>
+        <tr><td>RPO (Recovery Point Objective)</td><td>≤ 15 minutes de perte de données maximale acceptable</td></tr>
+        <tr><td>Tests de reprise</td><td>Exercice de disaster recovery trimestriel obligatoire</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.4 — Maintenabilité &amp; Qualité du Code</h3>
+    <table class="spec-table">
+      <thead><tr><th>Critère</th><th>Exigence</th></tr></thead>
+      <tbody>
+        <tr><td>Couverture de tests</td><td>≥ 80 % couverture unitaire, 100 % sur les flux critiques (transactions)</td></tr>
+        <tr><td>Documentation API</td><td>OpenAPI 3.1 (Swagger) maintenue et synchronisée avec le code</td></tr>
+        <tr><td>Versionning</td><td>Versioning sémantique (SemVer) — URL versionnée /api/v1/...</td></tr>
+        <tr><td>Observabilité</td><td>Métriques Prometheus, traces OpenTelemetry, logs structurés JSON</td></tr>
+        <tr><td>CI/CD</td><td>Pipeline automatisé : lint → tests → build → deploy, zéro déploiement manuel</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══ 4. ARCHITECTURE & ENDPOINTS ══ -->
+  <div class="section" id="s4">
+    <span class="section-num">Section 04</span>
+    <h2>Architecture &amp; Endpoints API</h2>
+
+    <p>L'API suit l'architecture <strong>REST</strong> avec des conventions HTTP standard. Toutes les réponses sont en JSON. L'authentification se fait via le header <code>x-api-key</code> (développement) ou <code>Authorization: Bearer &lt;token&gt;</code> (production).</p>
+
+    <h3>Endpoints Utilisateurs</h3>
+    <div class="endpoint-grid">
+      <div class="endpoint-card"><span class="method POST">POST</span><span class="endpoint-path">/api/users</span><span class="endpoint-desc">Créer un utilisateur + compte automatique</span></div>
+      <div class="endpoint-card"><span class="method GET">GET</span><span class="endpoint-path">/api/users</span><span class="endpoint-desc">Lister (page, limit, role, status, search)</span></div>
+      <div class="endpoint-card"><span class="method GET">GET</span><span class="endpoint-path">/api/users/:id</span><span class="endpoint-desc">Détail + comptes associés</span></div>
+      <div class="endpoint-card"><span class="method PATCH">PATCH</span><span class="endpoint-path">/api/users/:id</span><span class="endpoint-desc">Mise à jour partielle</span></div>
+      <div class="endpoint-card"><span class="method DELETE">DELETE</span><span class="endpoint-path">/api/users/:id</span><span class="endpoint-desc">Désactivation (soft delete)</span></div>
+    </div>
+
+    <h3>Endpoints Transactions</h3>
+    <div class="endpoint-grid">
+      <div class="endpoint-card"><span class="method POST">POST</span><span class="endpoint-path">/api/transactions</span><span class="endpoint-desc">Créer DEPOT | RETRAIT | VIREMENT</span></div>
+      <div class="endpoint-card"><span class="method GET">GET</span><span class="endpoint-path">/api/transactions</span><span class="endpoint-desc">Liste filtrée et paginée</span></div>
+      <div class="endpoint-card"><span class="method GET">GET</span><span class="endpoint-path">/api/transactions/:id</span><span class="endpoint-desc">Détail d'une transaction</span></div>
+    </div>
+
+    <h3>Endpoints Comptes</h3>
+    <div class="endpoint-grid">
+      <div class="endpoint-card"><span class="method GET">GET</span><span class="endpoint-path">/api/accounts/:id/balance</span><span class="endpoint-desc">Solde en temps réel</span></div>
+      <div class="endpoint-card"><span class="method GET">GET</span><span class="endpoint-path">/api/accounts/:id/statement</span><span class="endpoint-desc">Relevé de compte complet</span></div>
+    </div>
+  </div>
+
+  <!-- ══ 5. INTERFACE ADMINISTRATEUR ══ -->
+  <div class="section" id="s5">
+    <span class="section-num">Section 05</span>
+    <h2>Interface Administrateur</h2>
+
+    <p>L'interface d'administration est une application web sécurisée dédiée aux équipes internes de la banque. Elle est accessible uniquement depuis le réseau interne ou via VPN.</p>
+
+    <h3>5.1 — Modules de l'Interface Admin</h3>
+    <table class="spec-table">
+      <thead><tr><th>Module</th><th>Fonctionnalités clés</th><th>Rôles autorisés</th></tr></thead>
+      <tbody>
+        <tr><td>Tableau de bord</td><td>KPIs temps réel : utilisateurs actifs, volume journalier, alertes</td><td>ADMIN, SUPERVISEUR</td></tr>
+        <tr><td>Gestion Utilisateurs</td><td>Recherche, création, modification, suspension, historique</td><td>ADMIN, AGENT</td></tr>
+        <tr><td>Transactions</td><td>Vue globale, filtres avancés, export CSV/Excel/PDF</td><td>ADMIN, SUPERVISEUR, AGENT</td></tr>
+        <tr><td>Comptes Bancaires</td><td>Liste des comptes, soldes, blocage/déblocage</td><td>ADMIN, SUPERVISEUR</td></tr>
+        <tr><td>Rapports</td><td>Rapports mensuels automatiques, rapports personnalisés ad-hoc</td><td>ADMIN, SUPERVISEUR</td></tr>
+        <tr><td>Audit &amp; Logs</td><td>Journal complet des actions admin (lecture seule)</td><td>ADMIN</td></tr>
+        <tr><td>Configuration</td><td>Seuils d'alerte, devises, taux de change, paramètres système</td><td>ADMIN uniquement</td></tr>
+        <tr><td>Gestion des droits</td><td>Création/modification/révocation des comptes admin</td><td>ADMIN uniquement</td></tr>
+      </tbody>
+    </table>
+
+    <h3>5.2 — Exigences de l'Interface Admin</h3>
+    <table class="spec-table">
+      <thead><tr><th>Catégorie</th><th>Exigence</th></tr></thead>
+      <tbody>
+        <tr><td>Authentification</td><td>MFA obligatoire (TOTP / SMS) pour tous les comptes administrateurs</td></tr>
+        <tr><td>Session</td><td>Expiration automatique après 30 min d'inactivité, re-authentification requise</td></tr>
+        <tr><td>Accès réseau</td><td>Accès restreint au réseau interne ou via VPN IPsec/SSL</td></tr>
+        <tr><td>IP Whitelisting</td><td>Connexion autorisée uniquement depuis les IP enregistrées</td></tr>
+        <tr><td>Responsive</td><td>Interface fonctionnelle sur desktop (1024px+) et tablette (768px+)</td></tr>
+        <tr><td>Temps de chargement</td><td>Chargement initial ≤ 2 s (LCP), interactions ≤ 100 ms</td></tr>
+        <tr><td>Accessibilité</td><td>Conformité WCAG 2.1 niveau AA</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══ 6. LICENCE UTILISATEUR ══ -->
+  <div class="section" id="s6">
+    <span class="section-num">Section 06</span>
+    <h2>Licence Utilisateur (EULA)</h2>
+
+    <p>Ce contrat de licence définit les conditions d'utilisation du Système de Gestion des Transactions Bancaires (le « Logiciel »). En déployant ou en utilisant le Logiciel, vous acceptez les termes suivants.</p>
+
+    <div class="license-box">
+
+      <div class="license-clause">
+        <strong>Article 1 — Octroi de Licence</strong>
+        Le titulaire de la licence (ci-après « Licencié ») reçoit un droit d'utilisation non exclusif, non transférable et révocable du Logiciel, strictement limité au nombre d'instances et d'environnements prévus dans le contrat commercial associé.
+      </div>
+
+      <div class="license-clause">
+        <strong>Article 2 — Types de Licence</strong>
+        <table class="spec-table" style="margin-top:.8rem">
+          <thead><tr><th>Type</th><th>Périmètre</th><th>Restrictions</th></tr></thead>
+          <tbody>
+            <tr><td>STARTER</td><td>1 environnement, 1 000 utilisateurs max</td><td>Support communautaire</td></tr>
+            <tr><td>PROFESSIONAL</td><td>3 environnements, utilisateurs illimités</td><td>SLA 99,5 %, support email</td></tr>
+            <tr><td>ENTERPRISE</td><td>Instances illimitées, multi-régions</td><td>SLA 99,9 %, support dédié 24/7</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="license-clause">
+        <strong>Article 3 — Interdictions</strong>
+        Il est expressément interdit au Licencié de : (i) reproduire, distribuer ou revendre le Logiciel ; (ii) procéder à la décompilation, au désassemblage ou à l'ingénierie inverse du code source ; (iii) utiliser le Logiciel à des fins illégales, notamment le blanchiment d'argent, la fraude ou le financement d'activités illicites ; (iv) sous-licencier le Logiciel sans accord écrit préalable.
+      </div>
+
+      <div class="license-clause">
+        <strong>Article 4 — Protection des Données Personnelles</strong>
+        Le Licencié est Responsable de Traitement au sens du RGPD (Règlement UE 2016/679) et de toute réglementation locale applicable. Le Licencié s'engage à mettre en œuvre les mesures techniques et organisationnelles appropriées pour protéger les données personnelles des utilisateurs finaux traitées via le Logiciel.
+      </div>
+
+      <div class="license-clause">
+        <strong>Article 5 — Conformité Réglementaire</strong>
+        L'utilisation du Logiciel dans un contexte bancaire ou financier implique le respect des réglementations en vigueur, notamment les directives de la BCEAO, les normes PCI-DSS pour la gestion des paiements, et les obligations KYC/AML (Know Your Customer / Anti-Money Laundering).
+      </div>
+
+      <div class="license-clause">
+        <strong>Article 6 — Responsabilité Limitée</strong>
+        Le Concédant ne saurait être tenu responsable des pertes financières directes ou indirectes résultant d'un usage non conforme du Logiciel, de pannes d'infrastructure hors du périmètre du SLA convenu, ou de décisions métier prises sur la base des données produites par le Logiciel.
+      </div>
+
+      <div class="license-clause">
+        <strong>Article 7 — Durée &amp; Résiliation</strong>
+        La licence est accordée pour la durée spécifiée au contrat, renouvelable tacitement sauf préavis de 30 jours. En cas de violation des présentes conditions, le Concédant peut résilier la licence avec un préavis de 15 jours, ou immédiatement en cas de violation grave.
+      </div>
+
+      <div class="license-clause">
+        <strong>Article 8 — Droit Applicable</strong>
+        Le présent contrat est régi par le droit de l'UEMOA et soumis à la juridiction exclusive des tribunaux compétents. Tout litige non résolu à l'amiable sera soumis à arbitrage conformément au règlement de la Cour d'Arbitrage de l'OHADA.
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  © 2025 — Système de Gestion des Transactions Bancaires — Document confidentiel — v1.0.0
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CFG · Coverage · Cas de Test — Banking API</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#1f2937;--border:#30363d;
+  --text:#e6edf3;--muted:#7d8590;
+  --gold:#f0c040;--teal:#2dd4bf;--green:#3fb950;--red:#f85149;
+  --blue:#79c0ff;--purple:#d2a8ff;--orange:#ffa657;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;min-height:100vh;}
+
+/* ── HEADER ─────────────────────────────────── */
+header{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.logo{display:flex;align-items:center;gap:.7rem;}
+.logo-icon{font-size:1.4rem;}
+.logo-text{font-weight:700;font-size:1rem;}
+.logo-text span{color:var(--gold);}
+.header-right{display:flex;align-items:center;gap:.6rem;}
+.hbadge{font-family:'JetBrains Mono',monospace;font-size:.62rem;
+  padding:.2rem .6rem;border-radius:20px;border:1px solid;}
+.hb-gold{background:rgba(240,192,64,.1);color:var(--gold);border-color:rgba(240,192,64,.3);}
+.hb-teal{background:rgba(45,212,191,.1);color:var(--teal);border-color:rgba(45,212,191,.3);}
+
+/* ── TABS ────────────────────────────────────── */
+.tabs{
+  display:flex;gap:.25rem;padding:1rem 2rem .5rem;
+  overflow-x:auto;border-bottom:1px solid var(--border);
+  background:var(--surface);position:sticky;top:61px;z-index:90;
+}
+.tab{
+  padding:.45rem 1rem;border-radius:6px 6px 0 0;cursor:pointer;
+  font-size:.8rem;font-weight:500;white-space:nowrap;
+  border:1px solid transparent;border-bottom:none;
+  color:var(--muted);transition:all .18s;
+}
+.tab:hover{color:var(--text);background:rgba(255,255,255,.04);}
+.tab.active{color:var(--text);background:var(--bg);border-color:var(--border);border-bottom-color:var(--bg);}
+.tab-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:.4rem;}
+
+/* ── LAYOUT ──────────────────────────────────── */
+.content{max-width:1200px;margin:0 auto;padding:2rem 1.5rem 6rem;}
+.panel{display:none;animation:fadeIn .2s ease;}
+.panel.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ── STEP INDICATOR ──────────────────────────── */
+.steps{display:flex;gap:0;margin-bottom:2rem;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.step{flex:1;padding:.7rem 1rem;text-align:center;font-size:.75rem;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:.4rem;
+  border-right:1px solid var(--border);cursor:pointer;transition:all .2s;color:var(--muted);}
+.step:last-child{border-right:none;}
+.step.active{background:var(--surface2);color:var(--text);}
+.step:hover{background:rgba(255,255,255,.03);color:var(--text);}
+.step-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:.65rem;font-weight:700;flex-shrink:0;}
+
+/* ── SUB PANELS ───────────────────────────────── */
+.subpanel{display:none;}
+.subpanel.active{display:block;}
+
+/* ── FUNC HEADER ─────────────────────────────── */
+.func-header{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:1.3rem 1.8rem;margin-bottom:1.5rem;
+  display:flex;align-items:flex-start;gap:1rem;
+}
+.func-icon{font-size:1.8rem;line-height:1;flex-shrink:0;}
+.func-title{font-size:1.25rem;font-weight:700;margin-bottom:.3rem;}
+.func-route{font-family:'JetBrains Mono',monospace;font-size:.75rem;
+  background:rgba(121,192,255,.1);color:var(--blue);
+  border:1px solid rgba(121,192,255,.2);padding:.18rem .55rem;border-radius:4px;
+  display:inline-block;margin-bottom:.4rem;}
+.func-desc{color:var(--muted);font-size:.85rem;line-height:1.6;}
+
+/* ── METRICS ROW ─────────────────────────────── */
+.metrics{display:flex;gap:.8rem;margin-bottom:1.5rem;}
+.metric{flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:.9rem;text-align:center;}
+.metric-val{font-size:1.6rem;font-weight:700;line-height:1;margin-bottom:.2rem;}
+.metric-lbl{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+
+/* ── SECTION TITLE ───────────────────────────── */
+.stitle{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;
+  color:var(--gold);margin:2rem 0 1rem;display:flex;align-items:center;gap:.6rem;}
+.stitle::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── CFG VISUAL ──────────────────────────────── */
+.cfg-wrap{background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:1.2rem;margin-bottom:1.5rem;overflow-x:auto;text-align:center;}
+
+/* ── NODE TABLE ──────────────────────────────── */
+.node-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1.5rem;}
+@media(max-width:700px){.node-grid{grid-template-columns:1fr;}}
+.node-item{display:flex;align-items:flex-start;gap:.7rem;
+  padding:.55rem .8rem;border-radius:6px;border:1px solid var(--border);
+  background:var(--surface);font-size:.82rem;}
+.nbadge{font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:700;
+  min-width:30px;height:22px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.n-s{background:rgba(63,185,80,.2);color:var(--green);border:1px solid rgba(63,185,80,.4);}
+.n-e{background:rgba(248,81,73,.2);color:var(--red);border:1px solid rgba(248,81,73,.4);}
+.n-p{background:rgba(121,192,255,.15);color:var(--blue);border:1px solid rgba(121,192,255,.3);}
+.n-d{background:rgba(240,192,64,.15);color:var(--gold);border:1px solid rgba(240,192,64,.3);}
+.n-f{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+.nlabel{font-weight:600;color:var(--text);display:block;margin-bottom:.1rem;}
+.ndesc{font-size:.75rem;color:var(--muted);}
+
+/* ── COVERAGE TABLE ──────────────────────────── */
+.ctable{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:1.5rem;}
+.ctable thead tr{background:var(--surface2);}
+.ctable thead th{padding:.6rem .85rem;text-align:left;font-size:.65rem;
+  letter-spacing:.1em;color:var(--gold);font-weight:600;text-transform:uppercase;
+  border-bottom:2px solid var(--border);}
+.ctable tbody tr{border-bottom:1px solid var(--border);}
+.ctable tbody tr:hover{background:rgba(255,255,255,.02);}
+.ctable td{padding:.6rem .85rem;vertical-align:middle;}
+.ctable td:first-child{font-family:'JetBrains Mono',monospace;color:var(--teal);font-weight:600;}
+.ck{color:var(--green);font-weight:700;}
+.cx{color:var(--red);font-weight:700;}
+.cd{color:var(--muted);}
+.http{font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:700;
+  padding:.18rem .45rem;border-radius:4px;}
+.h200,.h201{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.3);}
+.h400{background:rgba(255,166,87,.15);color:var(--orange);border:1px solid rgba(255,166,87,.3);}
+.h404{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+.h409{background:rgba(210,168,255,.15);color:var(--purple);border:1px solid rgba(210,168,255,.3);}
+.h422{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+
+/* ── TEST CASE CARDS ─────────────────────────── */
+.tc-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;}
+@media(max-width:750px){.tc-grid{grid-template-columns:1fr;}}
+.tc-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.tc-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.65rem 1rem;border-bottom:1px solid var(--border);background:var(--surface2);
+}
+.tc-id{font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:700;color:var(--teal);}
+.tc-path-lbl{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--gold);}
+.tc-st{font-size:.65rem;font-weight:600;padding:.18rem .45rem;border-radius:4px;font-family:'JetBrains Mono',monospace;}
+.ts-ok{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.3);}
+.ts-err{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+.tc-body{padding:.9rem 1rem;}
+.tc-row{display:flex;gap:.6rem;margin-bottom:.45rem;font-size:.8rem;align-items:flex-start;}
+.tc-lbl{font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--muted);white-space:nowrap;min-width:85px;padding-top:.15rem;}
+.tc-val{color:var(--text);line-height:1.55;flex:1;}
+.tc-val code{font-family:'JetBrains Mono',monospace;font-size:.75rem;
+  background:var(--surface2);color:var(--teal);padding:.1rem .35rem;border-radius:3px;}
+.tc-ok{color:var(--green);font-weight:600;}
+.tc-ko{color:var(--red);font-weight:600;}
+.tc-badges{display:flex;gap:.35rem;margin-top:.65rem;padding-top:.65rem;border-top:1px solid var(--border);flex-wrap:wrap;}
+.cbadge{font-family:'JetBrains Mono',monospace;font-size:.65rem;font-weight:600;
+  padding:.15rem .45rem;border-radius:4px;}
+.cb-s{background:rgba(121,192,255,.12);color:var(--blue);border:1px solid rgba(121,192,255,.25);}
+.cb-b{background:rgba(240,192,64,.1);color:var(--gold);border:1px solid rgba(240,192,64,.25);}
+.cb-p{background:rgba(210,168,255,.1);color:var(--purple);border:1px solid rgba(210,168,255,.25);}
+
+/* ── SUMMARY BAR ─────────────────────────────── */
+.sbar{display:flex;gap:.7rem;margin-bottom:1.5rem;}
+.sbar-item{flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:.8rem;text-align:center;}
+.sbar-val{font-size:1.4rem;font-weight:700;line-height:1;margin-bottom:.2rem;}
+.sbar-lbl{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+
+/* ── FORMULA BOX ─────────────────────────────── */
+.formula{
+  background:var(--bg);border:1px solid var(--border);border-radius:6px;
+  padding:.9rem 1rem;font-family:'JetBrains Mono',monospace;font-size:.8rem;
+  color:var(--teal);margin-bottom:1rem;line-height:1.8;
+}
+.formula .result{color:var(--gold);font-weight:700;}
+
+/* ── PATH LEGEND ─────────────────────────────── */
+.path-flow{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center;font-size:.75rem;}
+.pf-node{font-family:'JetBrains Mono',monospace;padding:.1rem .35rem;border-radius:3px;font-weight:600;font-size:.7rem;}
+.pf-arr{color:var(--muted);font-size:.65rem;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-icon">🏦</span>
+    <span class="logo-text">Banking API — <span>CFG · Coverage · Cas de Test</span></span>
+  </div>
+  <div class="header-right">
+    <span class="hbadge hb-gold">5 Fonctionnalités</span>
+    <span class="hbadge hb-teal">Statement · Branch · Path</span>
+  </div>
+</header>
+
+<!-- TABS FONCTIONNALITÉS -->
+<div class="tabs" id="main-tabs">
+  <div class="tab active" onclick="showFunc(0)"><span class="tab-dot" style="background:var(--green)"></span>createUser</div>
+  <div class="tab" onclick="showFunc(1)"><span class="tab-dot" style="background:var(--blue)"></span>createTransaction</div>
+  <div class="tab" onclick="showFunc(2)"><span class="tab-dot" style="background:var(--gold)"></span>listUsers</div>
+  <div class="tab" onclick="showFunc(3)"><span class="tab-dot" style="background:var(--purple)"></span>getStatement</div>
+  <div class="tab" onclick="showFunc(4)"><span class="tab-dot" style="background:var(--orange)"></span>cancelTransaction</div>
+</div>
+
+<div class="content">
+
+<!-- ═══════════════════════════════════
+  F1 — createUser
+═══════════════════════════════════ -->
+<div class="panel active" id="f0">
+  <div class="func-header">
+    <div class="func-icon">👤</div>
+    <div>
+      <div class="func-title">createUser</div>
+      <span class="func-route">POST /api/v1/users</span>
+      <div class="func-desc">Crée un utilisateur avec validation des champs, format email, unicité et création automatique d'un compte COURANT si le rôle est CLIENT.</div>
+    </div>
+  </div>
+
+  <!-- STEP INDICATOR -->
+  <div class="steps" id="steps0">
+    <div class="step active" onclick="showStep(0,0)"><span class="step-num" style="background:rgba(240,192,64,.2);color:var(--gold)">1</span>CFG</div>
+    <div class="step" onclick="showStep(0,1)"><span class="step-num" style="background:rgba(121,192,255,.2);color:var(--blue)">2</span>Coverage Table</div>
+    <div class="step" onclick="showStep(0,2)"><span class="step-num" style="background:rgba(63,185,80,.2);color:var(--green)">3</span>Cas de Test</div>
+  </div>
+
+  <!-- STEP 1 : CFG -->
+  <div class="subpanel active" id="f0s0">
+    <div class="metrics">
+      <div class="metric"><div class="metric-val" style="color:var(--blue)">11</div><div class="metric-lbl">Nœuds</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--gold)">13</div><div class="metric-lbl">Arêtes</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--purple)">4</div><div class="metric-lbl">Décisions</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--teal)">5</div><div class="metric-lbl">Chemins</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--orange)">4</div><div class="metric-lbl">V(G)</div></div>
+    </div>
+    <div class="formula">
+      V(G) = E − N + 2P = 13 − 11 + 2×1 = <span class="result">4</span>
+      <br/>→ minimum <span class="result">4 chemins indépendants</span> à tester
+    </div>
+
+    <div class="cfg-wrap">
+      <svg viewBox="0 0 560 820" width="100%" style="max-width:560px" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="a0" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3z" fill="#7d8590"/></marker>
+          <marker id="ag" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3z" fill="#3fb950"/></marker>
+          <marker id="ar" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3z" fill="#f85149"/></marker>
+          <marker id="at" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3z" fill="#2dd4bf"/></marker>
+        </defs>
+        <!-- N1 START -->
+        <ellipse cx="270" cy="38" rx="65" ry="22" fill="rgba(63,185,80,.18)" stroke="#3fb950" stroke-width="2"/>
+        <text x="270" y="43" text-anchor="middle" fill="#3fb950" font-family="JetBrains Mono" font-size="12" font-weight="700">N1 · START</text>
+        <!-- N2 -->
+        <rect x="170" y="80" width="200" height="40" rx="6" fill="rgba(121,192,255,.1)" stroke="#79c0ff" stroke-width="1.5"/>
+        <text x="270" y="97" text-anchor="middle" fill="#79c0ff" font-family="Space Grotesk" font-size="11" font-weight="600">N2 · Valider champs</text>
+        <text x="270" y="111" text-anchor="middle" fill="#7d8590" font-family="Space Grotesk" font-size="9.5">firstName, lastName, email, phone</text>
+        <!-- N3 décision -->
+        <polygon points="270,140 355,166 270,192 185,166" fill="rgba(240,192,64,.1)" stroke="#f0c040" stroke-width="1.5"/>
+        <text x="270" y="163" text-anchor="middle" fill="#f0c040" font-family="Space Grotesk" font-size="10" font-weight="600">N3 · Champs OK ?</text>
+        <!-- FAIL 1 -->
+        <rect x="390" y="150" width="75" height="32" rx="5" fill="rgba(248,81,73,.15)" stroke="#f85149" stroke-width="1.5"/>
+        <text x="427" y="171" text-anchor="middle" fill="#f85149" font-family="JetBrains Mono" font-size="10" font-weight="700">FAIL 400</text>
+        <!-- N4 -->
+        <rect x="170" y="212" width="200" height="40" rx="6" fill="rgba(121,192,255,.1)" stroke="#79c0ff" stroke-width="1.5"/>
+        <text x="270" y="229" text-anchor="middle" fill="#79c0ff" font-family="Space Grotesk" font-size="11" font-weight="600">N4 · Valider email</text>
+        <text x="270" y="243" text-anchor="middle" fill="#7d8590" font-family="Space Grotesk" font-size="9.5">Regex format /^[^\s@]+@…$/</text>
+        <!-- N5 décision -->
+        <polygon points="270,272 355,298 270,324 185,298" fill="rgba(240,192,64,.1)" stroke="#f0c040" stroke-width="1.5"/>
+        <text x="270" y="295" text-anchor="middle" fill="#f0c040" font-family="Space Grotesk" font-size="10" font-weight="600">N5 · Email valide ?</text>
+        <!-- FAIL 2 -->
+        <rect x="390" y="282" width="75" height="32" rx="5" fill="rgba(248,81,73,.15)" stroke="#f85149" stroke-width="1.5"/>
+        <text x="427" y="303" text-anchor="middle" fill="#f85149" font-family="JetBrains Mono" font-size="10" font-weight="700">FAIL 400</text>
+        <!-- N6 -->
+        <rect x="170" y="344" width="200" height="40" rx="6" fill="rgba(121,192,255,.1)" stroke="#79c0ff" stroke-width="1.5"/>
+        <text x="270" y="361" text-anchor="middle" fill="#79c0ff" font-family="Space Grotesk" font-size="11" font-weight="600">N6 · Vérifier unicité email</text>
+        <text x="270" y="375" text-anchor="middle" fill="#7d8590" font-family="Space Grotesk" font-size="9.5">db.users.find(email)</text>
+        <!-- N7 décision -->
+        <polygon points="270,404 355,430 270,456 185,430" fill="rgba(240,192,64,.1)" stroke="#f0c040" stroke-width="1.5"/>
+        <text x="270" y="427" text-anchor="middle" fill="#f0c040" font-family="Space Grotesk" font-size="10" font-weight="600">N7 · Email unique ?</text>
+        <!-- FAIL 3 -->
+        <rect x="390" y="414" width="75" height="32" rx="5" fill="rgba(248,81,73,.15)" stroke="#f85149" stroke-width="1.5"/>
+        <text x="427" y="435" text-anchor="middle" fill="#f85149" font-family="JetBrains Mono" font-size="10" font-weight="700">FAIL 409</text>
+        <!-- N8 -->
+        <rect x="170" y="476" width="200" height="40" rx="6" fill="rgba(121,192,255,.1)" stroke="#79c0ff" stroke-width="1.5"/>
+        <text x="270" y="493" text-anchor="middle" fill="#79c0ff" font-family="Space Grotesk" font-size="11" font-weight="600">N8 · Créer utilisateur</text>
+        <text x="270" y="507" text-anchor="middle" fill="#7d8590" font-family="Space Grotesk" font-size="9.5">db.users.push(user)</text>
+        <!-- N9 décision -->
+        <polygon points="270,536 355,562 270,588 185,562" fill="rgba(240,192,64,.1)" stroke="#f0c040" stroke-width="1.5"/>
+        <text x="270" y="559" text-anchor="middle" fill="#f0c040" font-family="Space Grotesk" font-size="10" font-weight="600">N9 · Role = CLIENT ?</text>
+        <!-- N10 -->
+        <rect x="385" y="630" width="155" height="40" rx="6" fill="rgba(45,212,191,.1)" stroke="#2dd4bf" stroke-width="1.5"/>
+        <text x="462" y="647" text-anchor="middle" fill="#2dd4bf" font-family="Space Grotesk" font-size="11" font-weight="600">N10 · Créer compte</text>
+        <text x="462" y="661" text-anchor="middle" fill="#7d8590" font-family="Space Grotesk" font-size="9.5">COURANT XOF auto</text>
+        <!-- N11 END -->
+        <ellipse cx="270" cy="778" rx="65" ry="22" fill="rgba(63,185,80,.18)" stroke="#3fb950" stroke-width="2"/>
+        <text x="270" y="783" text-anchor="middle" fill="#3fb950" font-family="JetBrains Mono" font-size="11" font-weight="700">N11 · 201 Created</text>
+
+        <!-- ARÊTES -->
+        <line x1="270" y1="60" x2="270" y2="80" stroke="#7d8590" stroke-width="1.5" marker-end="url(#a0)"/>
+        <line x1="270" y1="120" x2="270" y2="140" stroke="#7d8590" stroke-width="1.5" marker-end="url(#a0)"/>
+        <line x1="355" y1="166" x2="390" y2="166" stroke="#f85149" stroke-width="1.5" marker-end="url(#ar)"/>
+        <text x="368" y="158" fill="#f85149" font-family="Space Grotesk" font-size="9">Non</text>
+        <line x1="270" y1="192" x2="270" y2="212" stroke="#3fb950" stroke-width="1.5" marker-end="url(#ag)"/>
+        <text x="278" y="205" fill="#3fb950" font-family="Space Grotesk" font-size="9">Oui</text>
+        <line x1="270" y1="252" x2="270" y2="272" stroke="#7d8590" stroke-width="1.5" marker-end="url(#a0)"/>
+        <line x1="355" y1="298" x2="390" y2="298" stroke="#f85149" stroke-width="1.5" marker-end="url(#ar)"/>
+        <text x="368" y="290" fill="#f85149" font-family="Space Grotesk" font-size="9">Non</text>
+        <line x1="270" y1="324" x2="270" y2="344" stroke="#3fb950" stroke-width="1.5" marker-end="url(#ag)"/>
+        <text x="278" y="337" fill="#3fb950" font-family="Space Grotesk" font-size="9">Oui</text>
+        <line x1="270" y1="384" x2="270" y2="404" stroke="#7d8590" stroke-width="1.5" marker-end="url(#a0)"/>
+        <line x1="355" y1="430" x2="390" y2="430" stroke="#f85149" stroke-width="1.5" marker-end="url(#ar)"/>
+        <text x="368" y="422" fill="#f85149" font-family="Space Grotesk" font-size="9">Non</text>
+        <line x1="270" y1="456" x2="270" y2="476" stroke="#3fb950" stroke-width="1.5" marker-end="url(#ag)"/>
+        <text x="278" y="469" fill="#3fb950" font-family="Space Grotesk" font-size="9">Oui</text>
+        <line x1="270" y1="516" x2="270" y2="536" stroke="#7d8590" stroke-width="1.5" marker-end="url(#a0)"/>
+        <!-- N9 → N10 (CLIENT) -->
+        <line x1="355" y1="562" x2="462" y2="630" stroke="#2dd4bf" stroke-width="1.5" marker-end="url(#at)"/>
+        <text x="430" y="592" fill="#2dd4bf" font-family="Space Grotesk" font-size="9">CLIENT</text>
+        <!-- N9 → N11 (non CLIENT) -->
+        <line x1="185" y1="562" x2="120" y2="778" stroke="#3fb950" stroke-width="1.5" marker-end="url(#ag)"/>
+        <text x="100" y="665" fill="#3fb950" font-family="Space Grotesk" font-size="9">Autre</text>
+        <line x1="120" y1="778" x2="205" y2="778" stroke="#3fb950" stroke-width="1.5" marker-end="url(#ag)"/>
+        <!-- N10 → N11 -->
+        <line x1="462" y1="670" x2="462" y2="778" stroke="#3fb950" stroke-width="1.5"/>
+        <line x1="462" y1="778" x2="335" y2="778" stroke="#3fb950" stroke-width="1.5" marker-end="url(#ag)"/>
+      </svg>
+    </div>
+
+    <div class="stitle">📋 Nœuds & Arêtes</div>
+    <div class="node-grid">
+      <div class="node-item"><span class="nbadge n-s">N1</span><div><span class="nlabel">START</span><span class="ndesc">Entrée — réception POST /users</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N2</span><div><span class="nlabel">Valider champs obligatoires</span><span class="ndesc">firstName, lastName, email, phone</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N3</span><div><span class="nlabel">Champs OK ?</span><span class="ndesc">Décision → FAIL 400 si manquants</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N4</span><div><span class="nlabel">Valider format email</span><span class="ndesc">Regex /^[^\s@]+@[^\s@]+\.[^\s@]+$/</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N5</span><div><span class="nlabel">Email valide ?</span><span class="ndesc">Décision → FAIL 400 si format incorrect</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N6</span><div><span class="nlabel">Vérifier unicité email</span><span class="ndesc">db.users.find(u => u.email === email)</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N7</span><div><span class="nlabel">Email unique ?</span><span class="ndesc">Décision → FAIL 409 si existant</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N8</span><div><span class="nlabel">Créer l'utilisateur</span><span class="ndesc">db.users.push(user)</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N9</span><div><span class="nlabel">Rôle = CLIENT ?</span><span class="ndesc">Branchement création compte auto</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N10</span><div><span class="nlabel">Créer compte COURANT</span><span class="ndesc">Account XOF balance=0 automatique</span></div></div>
+      <div class="node-item"><span class="nbadge n-e">N11</span><div><span class="nlabel">Retourner 201</span><span class="ndesc">user + account (si CLIENT)</span></div></div>
+    </div>
+  </div>
+
+  <!-- STEP 2 : COVERAGE TABLE -->
+  <div class="subpanel" id="f0s1">
+    <div class="sbar">
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--green)">100%</div><div class="sbar-lbl">Statement</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--gold)">100%</div><div class="sbar-lbl">Branch</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--purple)">100%</div><div class="sbar-lbl">Path</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--teal)">5</div><div class="sbar-lbl">Cas de test</div></div>
+    </div>
+    <table class="ctable">
+      <thead><tr><th>Chemin</th><th>Description</th><th>Nœuds traversés</th><th>Statement</th><th>Branch</th><th>Path</th><th>HTTP</th></tr></thead>
+      <tbody>
+        <tr><td>P1</td><td>Champs obligatoires manquants</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→</span><span class="pf-node n-p">N2</span><span class="pf-arr">→</span><span class="pf-node n-d">N3</span><span class="pf-arr">→</span><span class="pf-node n-f">FAIL</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N3=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h400">400</span></td></tr>
+        <tr><td>P2</td><td>Format email invalide</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→</span><span class="pf-node n-p">N2</span><span class="pf-arr">→</span><span class="pf-node n-d">N3</span><span class="pf-arr">→</span><span class="pf-node n-p">N4</span><span class="pf-arr">→</span><span class="pf-node n-d">N5</span><span class="pf-arr">→</span><span class="pf-node n-f">FAIL</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N5=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h400">400</span></td></tr>
+        <tr><td>P3</td><td>Email déjà enregistré</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→…→</span><span class="pf-node n-p">N6</span><span class="pf-arr">→</span><span class="pf-node n-d">N7</span><span class="pf-arr">→</span><span class="pf-node n-f">FAIL</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N7=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h409">409</span></td></tr>
+        <tr><td>P4</td><td>CLIENT → compte auto créé</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→…→</span><span class="pf-node n-p">N8</span><span class="pf-arr">→</span><span class="pf-node n-d">N9</span><span class="pf-arr">→</span><span class="pf-node n-p">N10</span><span class="pf-arr">→</span><span class="pf-node n-e">N11</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N9=Oui</span></td><td><span class="ck">✓</span></td><td><span class="http h201">201</span></td></tr>
+        <tr><td>P5</td><td>AGENT/ADMIN → sans compte</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→…→</span><span class="pf-node n-p">N8</span><span class="pf-arr">→</span><span class="pf-node n-d">N9</span><span class="pf-arr">→</span><span class="pf-node n-e">N11</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N9=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h201">201</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- STEP 3 : CAS DE TEST -->
+  <div class="subpanel" id="f0s2">
+    <div class="tc-grid">
+      <div class="tc-card">
+        <div class="tc-head"><span class="tc-id">TC-U-01</span><span class="tc-path-lbl">Chemin P1</span><span class="tc-st ts-err">ERREUR</span></div>
+        <div class="tc-body">
+          <div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Champs obligatoires manquants</span></div>
+          <div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Base vide</span></div>
+          <div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ "firstName": "Amara" }</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Action</span><span class="tc-val"><code>POST /api/v1/users</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 400 — "Champs obligatoires manquants : lastName, email, phone"</span></div>
+          <div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N3=Non ✓</span><span class="cbadge cb-p">Path P1 ✓</span></div>
+        </div>
+      </div>
+      <div class="tc-card">
+        <div class="tc-head"><span class="tc-id">TC-U-02</span><span class="tc-path-lbl">Chemin P2</span><span class="tc-st ts-err">ERREUR</span></div>
+        <div class="tc-body">
+          <div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Format email invalide</span></div>
+          <div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Base vide</span></div>
+          <div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ firstName, lastName, email:"amara-invalid", phone }</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Action</span><span class="tc-val"><code>POST /api/v1/users</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 400 — "Format email invalide"</span></div>
+          <div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N5=Non ✓</span><span class="cbadge cb-p">Path P2 ✓</span></div>
+        </div>
+      </div>
+      <div class="tc-card">
+        <div class="tc-head"><span class="tc-id">TC-U-03</span><span class="tc-path-lbl">Chemin P3</span><span class="tc-st ts-err">ERREUR</span></div>
+        <div class="tc-body">
+          <div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Email déjà enregistré</span></div>
+          <div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">User avec <code>amara@email.com</code> existe</span></div>
+          <div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ ..., email:"amara@email.com", role:"CLIENT" }</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Action</span><span class="tc-val"><code>POST /api/v1/users</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 409 — "Email déjà enregistré"</span></div>
+          <div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N7=Non ✓</span><span class="cbadge cb-p">Path P3 ✓</span></div>
+        </div>
+      </div>
+      <div class="tc-card">
+        <div class="tc-head"><span class="tc-id">TC-U-04</span><span class="tc-path-lbl">Chemin P4</span><span class="tc-st ts-ok">SUCCÈS</span></div>
+        <div class="tc-body">
+          <div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Créer un CLIENT avec compte COURANT auto</span></div>
+          <div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Email non existant</span></div>
+          <div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ firstName:"Amara", lastName:"Diallo", email:"amara@email.com", phone:"+22507000000", role:"CLIENT" }</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Action</span><span class="tc-val"><code>POST /api/v1/users</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 201 — user créé + account COURANT XOF balance=0</span></div>
+          <div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N9=CLIENT ✓</span><span class="cbadge cb-p">Path P4 ✓</span></div>
+        </div>
+      </div>
+      <div class="tc-card">
+        <div class="tc-head"><span class="tc-id">TC-U-05</span><span class="tc-path-lbl">Chemin P5</span><span class="tc-st ts-ok">SUCCÈS</span></div>
+        <div class="tc-body">
+          <div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Créer un AGENT — sans compte auto</span></div>
+          <div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Email non existant</span></div>
+          <div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ firstName:"Fatou", lastName:"Koné", email:"fatou@bank.com", phone:"+22507111111", role:"AGENT" }</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Action</span><span class="tc-val"><code>POST /api/v1/users</code></span></div>
+          <div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 201 — user créé, pas de champ "account" dans la réponse</span></div>
+          <div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N9≠CLIENT ✓</span><span class="cbadge cb-p">Path P5 ✓</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+  F2 — createTransaction
+═══════════════════════════════════ -->
+<div class="panel" id="f1">
+  <div class="func-header">
+    <div class="func-icon">💸</div>
+    <div>
+      <div class="func-title">createTransaction</div>
+      <span class="func-route">POST /api/v1/transactions</span>
+      <div class="func-desc">Exécute un DEPOT, RETRAIT ou VIREMENT avec validation complète, contrôle de solde et mouvement atomique sur les comptes.</div>
+    </div>
+  </div>
+  <div class="steps" id="steps1">
+    <div class="step active" onclick="showStep(1,0)"><span class="step-num" style="background:rgba(240,192,64,.2);color:var(--gold)">1</span>CFG</div>
+    <div class="step" onclick="showStep(1,1)"><span class="step-num" style="background:rgba(121,192,255,.2);color:var(--blue)">2</span>Coverage Table</div>
+    <div class="step" onclick="showStep(1,2)"><span class="step-num" style="background:rgba(63,185,80,.2);color:var(--green)">3</span>Cas de Test</div>
+  </div>
+
+  <div class="subpanel active" id="f1s0">
+    <div class="metrics">
+      <div class="metric"><div class="metric-val" style="color:var(--blue)">13</div><div class="metric-lbl">Nœuds</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--gold)">17</div><div class="metric-lbl">Arêtes</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--purple)">6</div><div class="metric-lbl">Décisions</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--teal)">9</div><div class="metric-lbl">Chemins</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--orange)">6</div><div class="metric-lbl">V(G)</div></div>
+    </div>
+    <div class="formula">V(G) = E − N + 2P = 17 − 13 + 2×1 = <span class="result">6</span> → minimum <span class="result">6 chemins indépendants</span></div>
+    <div class="stitle">📋 Nœuds & Description</div>
+    <div class="node-grid">
+      <div class="node-item"><span class="nbadge n-s">N1</span><div><span class="nlabel">START</span><span class="ndesc">Réception POST /transactions</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N2</span><div><span class="nlabel">Valider champs obligatoires</span><span class="ndesc">type, amount, fromAccountId</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N3</span><div><span class="nlabel">Champs OK ?</span><span class="ndesc">→ FAIL 400</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N4</span><div><span class="nlabel">Valider type & montant</span><span class="ndesc">type ∈ {DEPOT,RETRAIT,VIREMENT} et amount > 0</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N5</span><div><span class="nlabel">Type & montant valides ?</span><span class="ndesc">→ FAIL 400</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N6</span><div><span class="nlabel">Chercher compte source</span><span class="ndesc">fromAccountId + status=ACTIVE</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N7</span><div><span class="nlabel">Compte source actif ?</span><span class="ndesc">→ FAIL 404</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N8</span><div><span class="nlabel">Solde suffisant ?</span><span class="ndesc">Si RETRAIT/VIREMENT → FAIL 422</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N9</span><div><span class="nlabel">Type = VIREMENT ?</span><span class="ndesc">Branchement destination</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N10</span><div><span class="nlabel">Vérifier compte destination</span><span class="ndesc">toAccountId requis ≠ source + actif</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N11</span><div><span class="nlabel">Destination valide ?</span><span class="ndesc">→ FAIL 404 ou 400</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N12</span><div><span class="nlabel">Appliquer mouvement</span><span class="ndesc">±balance sur les comptes concernés</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N13</span><div><span class="nlabel">Enregistrer transaction</span><span class="ndesc">Référence unique TXN-...</span></div></div>
+      <div class="node-item"><span class="nbadge n-e">N14</span><div><span class="nlabel">Retourner 201</span><span class="ndesc">transaction + fromAccount</span></div></div>
+    </div>
+  </div>
+
+  <div class="subpanel" id="f1s1">
+    <div class="sbar">
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--green)">100%</div><div class="sbar-lbl">Statement</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--gold)">100%</div><div class="sbar-lbl">Branch</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--purple)">100%</div><div class="sbar-lbl">Path</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--teal)">9</div><div class="sbar-lbl">Cas de test</div></div>
+    </div>
+    <table class="ctable">
+      <thead><tr><th>Chemin</th><th>Description</th><th>Décisions clés</th><th>Stmt</th><th>Branch</th><th>Path</th><th>HTTP</th></tr></thead>
+      <tbody>
+        <tr><td>P1</td><td>Champs manquants</td><td>N3=Non</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h400">400</span></td></tr>
+        <tr><td>P2</td><td>Type invalide (ex: TRANSFER)</td><td>N5=Non (type)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h400">400</span></td></tr>
+        <tr><td>P3</td><td>Montant ≤ 0</td><td>N5=Non (amount)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h400">400</span></td></tr>
+        <tr><td>P4</td><td>Compte source inactif/inexistant</td><td>N7=Non</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h404">404</span></td></tr>
+        <tr><td>P5</td><td>Solde insuffisant (RETRAIT)</td><td>N8=Non</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h422">422</span></td></tr>
+        <tr><td>P6</td><td>VIREMENT source = destination</td><td>N11=Non (même ID)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h400">400</span></td></tr>
+        <tr><td>P7</td><td>VIREMENT — compte dest. inactif</td><td>N11=Non (inactif)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h404">404</span></td></tr>
+        <tr><td>P8</td><td>DEPOT valide</td><td>N9=Non → N12→N14</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h201">201</span></td></tr>
+        <tr><td>P9</td><td>VIREMENT valide</td><td>N9=Oui → N10→N12→N14</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h201">201</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subpanel" id="f1s2">
+    <div class="tc-grid">
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-T-01</span><span class="tc-path-lbl">P1</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Champs obligatoires manquants</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ "amount": 5000 }</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 400 — champs manquants : type, fromAccountId</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N3=Non ✓</span><span class="cbadge cb-p">P1 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-T-02</span><span class="tc-path-lbl">P2</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Type de transaction non reconnu</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ type:"TRANSFER", amount:1000, fromAccountId:"A" }</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 400 — "Valeur invalide pour 'type'"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N5=Non ✓</span><span class="cbadge cb-p">P2 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-T-03</span><span class="tc-path-lbl">P3</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Montant négatif</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ type:"DEPOT", amount:-500, fromAccountId:"A" }</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 400 — "Le montant doit être strictement positif"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N5=Non ✓</span><span class="cbadge cb-p">P3 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-T-04</span><span class="tc-path-lbl">P4</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Compte source suspendu</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Compte avec status=SUSPENDED</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ type:"DEPOT", amount:1000, fromAccountId:"A-suspendu" }</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 404 — "Compte source introuvable ou inactif"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N7=Non ✓</span><span class="cbadge cb-p">P4 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-T-05</span><span class="tc-path-lbl">P5</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Solde insuffisant pour RETRAIT</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Compte ACTIVE, balance=10 000</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ type:"RETRAIT", amount:50000, fromAccountId:"A" }</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 422 — "Solde insuffisant. Solde disponible : 10000 XOF"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N8=Non ✓</span><span class="cbadge cb-p">P5 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-T-06</span><span class="tc-path-lbl">P6</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">VIREMENT vers le même compte</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ type:"VIREMENT", amount:1000, fromAccountId:"X", toAccountId:"X" }</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 400 — "Les comptes source et destination doivent être différents"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N11=Non ✓</span><span class="cbadge cb-p">P6 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-T-07</span><span class="tc-path-lbl">P7</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">VIREMENT — compte destination fermé</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Compte A ACTIVE (balance=200k), Compte B CLOSED</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ type:"VIREMENT", amount:5000, fromAccountId:"A", toAccountId:"B-closed" }</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 404 — "Compte destination introuvable ou inactif"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N11=Non ✓</span><span class="cbadge cb-p">P7 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-T-08</span><span class="tc-path-lbl">P8</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">DEPOT valide — solde crédité</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Compte ACTIVE, balance=50 000</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ type:"DEPOT", amount:100000, fromAccountId:"A" }</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 201 — balanceAfter=150 000, status=COMPLETED, ref=TXN-...</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N9=Non ✓</span><span class="cbadge cb-p">P8 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-T-09</span><span class="tc-path-lbl">P9</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">VIREMENT valide — double mouvement</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">A.balance=200 000, B.balance=10 000 — tous ACTIVE</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>{ type:"VIREMENT", amount:50000, fromAccountId:"A", toAccountId:"B" }</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 201 — A.balance=150 000, B.balance=60 000, status=COMPLETED</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">Branch N9=Oui ✓</span><span class="cbadge cb-p">P9 ✓</span></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+  F3 — listUsers
+═══════════════════════════════════ -->
+<div class="panel" id="f2">
+  <div class="func-header">
+    <div class="func-icon">📋</div>
+    <div>
+      <div class="func-title">listUsers</div>
+      <span class="func-route">GET /api/v1/users</span>
+      <div class="func-desc">Retourne la liste paginée avec 3 filtres optionnels indépendants : role, status, search. Génère 2³ = 8 chemins possibles.</div>
+    </div>
+  </div>
+  <div class="steps" id="steps2">
+    <div class="step active" onclick="showStep(2,0)"><span class="step-num" style="background:rgba(240,192,64,.2);color:var(--gold)">1</span>CFG</div>
+    <div class="step" onclick="showStep(2,1)"><span class="step-num" style="background:rgba(121,192,255,.2);color:var(--blue)">2</span>Coverage Table</div>
+    <div class="step" onclick="showStep(2,2)"><span class="step-num" style="background:rgba(63,185,80,.2);color:var(--green)">3</span>Cas de Test</div>
+  </div>
+  <div class="subpanel active" id="f2s0">
+    <div class="metrics">
+      <div class="metric"><div class="metric-val" style="color:var(--blue)">8</div><div class="metric-lbl">Nœuds</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--gold)">10</div><div class="metric-lbl">Arêtes</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--purple)">3</div><div class="metric-lbl">Décisions</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--teal)">8</div><div class="metric-lbl">Chemins</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--orange)">4</div><div class="metric-lbl">V(G)</div></div>
+    </div>
+    <div class="formula">V(G) = E − N + 2P = 10 − 8 + 2×1 = <span class="result">4</span> | 3 décisions binaires → 2³ = <span class="result">8 chemins</span></div>
+    <div class="stitle">📋 Nœuds</div>
+    <div class="node-grid">
+      <div class="node-item"><span class="nbadge n-s">N1</span><div><span class="nlabel">START</span><span class="ndesc">Réception GET /users + extraction params</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N2</span><div><span class="nlabel">Charger tous les utilisateurs</span><span class="ndesc">Copie du store mémoire</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N3</span><div><span class="nlabel">Filtre role présent ?</span><span class="ndesc">Si oui → filter(u.role === role)</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N4</span><div><span class="nlabel">Filtre status présent ?</span><span class="ndesc">Si oui → filter(u.status === status)</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N5</span><div><span class="nlabel">Filtre search présent ?</span><span class="ndesc">Si oui → filter sur prénom/nom/email</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N6</span><div><span class="nlabel">Trier par date décroissante</span><span class="ndesc">sort(createdAt DESC)</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N7</span><div><span class="nlabel">Paginer les résultats</span><span class="ndesc">slice((page-1)*limit, page*limit)</span></div></div>
+      <div class="node-item"><span class="nbadge n-e">N8</span><div><span class="nlabel">Retourner 200</span><span class="ndesc">{ users[], pagination{} }</span></div></div>
+    </div>
+  </div>
+  <div class="subpanel" id="f2s1">
+    <div class="sbar">
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--green)">100%</div><div class="sbar-lbl">Statement</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--gold)">100%</div><div class="sbar-lbl">Branch</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--purple)">100%</div><div class="sbar-lbl">Path</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--teal)">8</div><div class="sbar-lbl">Cas de test</div></div>
+    </div>
+    <table class="ctable">
+      <thead><tr><th>Chemin</th><th>Filtres actifs</th><th>N3 (role)</th><th>N4 (status)</th><th>N5 (search)</th><th>Stmt</th><th>Branch</th><th>Path</th><th>HTTP</th></tr></thead>
+      <tbody>
+        <tr><td>P1</td><td>Aucun</td><td><span class="cd">–</span></td><td><span class="cd">–</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P2</td><td>role</td><td><span class="ck">✓</span></td><td><span class="cd">–</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P3</td><td>status</td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P4</td><td>search</td><td><span class="cd">–</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P5</td><td>role + status</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P6</td><td>role + search</td><td><span class="ck">✓</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P7</td><td>status + search</td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P8</td><td>role + status + search</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="subpanel" id="f2s2">
+    <div class="tc-grid">
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-L-01</span><span class="tc-path-lbl">P1</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Liste sans filtre</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">3 users en base</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET /api/v1/users</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — 3 users, pagination.total=3</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N3=N4=N5=Non ✓</span><span class="cbadge cb-p">P1 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-L-02</span><span class="tc-path-lbl">P2</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Filtre par role</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">2 CLIENT, 1 AGENT</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET /api/v1/users?role=CLIENT</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — 2 users, tous role=CLIENT</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N3=Oui ✓</span><span class="cbadge cb-p">P2 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-L-03</span><span class="tc-path-lbl">P4</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Recherche textuelle</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">"Amara Diallo", "Fatou Koné" en base</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET /api/v1/users?search=amara</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — 1 user uniquement (Amara)</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N5=Oui ✓</span><span class="cbadge cb-p">P4 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-L-04</span><span class="tc-path-lbl">P5</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Filtres role + status combinés</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">2 CLIENT ACTIVE, 1 CLIENT SUSPENDED, 1 ADMIN</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET /api/v1/users?role=CLIENT&status=ACTIVE</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — 2 users uniquement</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N3=N4=Oui ✓</span><span class="cbadge cb-p">P5 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-L-05</span><span class="tc-path-lbl">P8</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Tous filtres + pagination</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">10 users variés</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET /api/v1/users?role=CLIENT&status=ACTIVE&search=di&page=1&limit=5</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — max 5 users filtrés, pagination correcte</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N3=N4=N5=Oui ✓</span><span class="cbadge cb-p">P8 ✓</span></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+  F4 — getStatement
+═══════════════════════════════════ -->
+<div class="panel" id="f3">
+  <div class="func-header">
+    <div class="func-icon">📊</div>
+    <div>
+      <div class="func-title">getStatement</div>
+      <span class="func-route">GET /api/v1/accounts/:id/statement</span>
+      <div class="func-desc">Relevé de compte avec filtre de dates optionnel, calcul du solde net (crédit − débit) et pagination des transactions.</div>
+    </div>
+  </div>
+  <div class="steps" id="steps3">
+    <div class="step active" onclick="showStep(3,0)"><span class="step-num" style="background:rgba(240,192,64,.2);color:var(--gold)">1</span>CFG</div>
+    <div class="step" onclick="showStep(3,1)"><span class="step-num" style="background:rgba(121,192,255,.2);color:var(--blue)">2</span>Coverage Table</div>
+    <div class="step" onclick="showStep(3,2)"><span class="step-num" style="background:rgba(63,185,80,.2);color:var(--green)">3</span>Cas de Test</div>
+  </div>
+  <div class="subpanel active" id="f3s0">
+    <div class="metrics">
+      <div class="metric"><div class="metric-val" style="color:var(--blue)">9</div><div class="metric-lbl">Nœuds</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--gold)">10</div><div class="metric-lbl">Arêtes</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--purple)">3</div><div class="metric-lbl">Décisions</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--teal)">5</div><div class="metric-lbl">Chemins</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--orange)">3</div><div class="metric-lbl">V(G)</div></div>
+    </div>
+    <div class="formula">V(G) = E − N + 2P = 10 − 9 + 2×1 = <span class="result">3</span> → minimum <span class="result">3 chemins indépendants</span></div>
+    <div class="stitle">📋 Nœuds</div>
+    <div class="node-grid">
+      <div class="node-item"><span class="nbadge n-s">N1</span><div><span class="nlabel">START</span><span class="ndesc">GET /accounts/:id/statement</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N2</span><div><span class="nlabel">Chercher le compte</span><span class="ndesc">db.accounts.find(id)</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N3</span><div><span class="nlabel">Compte existe ?</span><span class="ndesc">→ FAIL 404</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N4</span><div><span class="nlabel">Charger transactions</span><span class="ndesc">from + to accountId</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N5</span><div><span class="nlabel">dateFrom présent ?</span><span class="ndesc">Filtrer ≥ dateFrom</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N6</span><div><span class="nlabel">dateTo présent ?</span><span class="ndesc">Filtrer ≤ dateTo</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N7</span><div><span class="nlabel">Trier + Calculer summary</span><span class="ndesc">totalCredit, totalDebit, soldeNet</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N8</span><div><span class="nlabel">Paginer résultats</span><span class="ndesc">paginate(txns, page, limit)</span></div></div>
+      <div class="node-item"><span class="nbadge n-e">N9</span><div><span class="nlabel">Retourner 200</span><span class="ndesc">account + summary + transactions[]</span></div></div>
+    </div>
+  </div>
+  <div class="subpanel" id="f3s1">
+    <div class="sbar">
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--green)">100%</div><div class="sbar-lbl">Statement</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--gold)">100%</div><div class="sbar-lbl">Branch</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--purple)">100%</div><div class="sbar-lbl">Path</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--teal)">5</div><div class="sbar-lbl">Cas de test</div></div>
+    </div>
+    <table class="ctable">
+      <thead><tr><th>Chemin</th><th>Description</th><th>N3 (compte)</th><th>N5 (dateFrom)</th><th>N6 (dateTo)</th><th>Stmt</th><th>Branch</th><th>Path</th><th>HTTP</th></tr></thead>
+      <tbody>
+        <tr><td>P1</td><td>Compte introuvable</td><td><span class="cx">✗</span></td><td><span class="cd">–</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h404">404</span></td></tr>
+        <tr><td>P2</td><td>Aucun filtre date</td><td><span class="ck">✓</span></td><td><span class="cd">–</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P3</td><td>dateFrom seulement</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P4</td><td>dateTo seulement</td><td><span class="ck">✓</span></td><td><span class="cd">–</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P5</td><td>dateFrom + dateTo</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="subpanel" id="f3s2">
+    <div class="tc-grid">
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-S-01</span><span class="tc-path-lbl">P1</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Compte inexistant</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET /api/v1/accounts/id-faux/statement</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 404 — "Compte bancaire introuvable"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N3=Non ✓</span><span class="cbadge cb-p">P1 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-S-02</span><span class="tc-path-lbl">P2</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Relevé complet sans filtre</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Compte avec 5 transactions</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET /api/v1/accounts/:id/statement</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — totalOperations=5, summary présent</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N5=N6=Non ✓</span><span class="cbadge cb-p">P2 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-S-03</span><span class="tc-path-lbl">P3</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Filtre dateFrom</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">5 txns dont 2 après 2025-04-01</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET .../statement?dateFrom=2025-04-01</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — totalOperations=2, toutes ≥ 2025-04-01</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N5=Oui ✓</span><span class="cbadge cb-p">P3 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-S-04</span><span class="tc-path-lbl">P4</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Filtre dateTo</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">5 txns dont 3 avant 2025-03-31</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET .../statement?dateTo=2025-03-31</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — totalOperations=3, toutes ≤ 2025-03-31</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N6=Oui ✓</span><span class="cbadge cb-p">P4 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-S-05</span><span class="tc-path-lbl">P5</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Plage complète + vérification soldeNet</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">DEPOT 100 000 + RETRAIT 30 000 en avril 2025</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>GET .../statement?dateFrom=2025-04-01&dateTo=2025-04-30</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — totalCredit=100 000, totalDebit=30 000, soldeNet=70 000</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N5=N6=Oui ✓</span><span class="cbadge cb-p">P5 ✓</span></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+  F5 — cancelTransaction
+═══════════════════════════════════ -->
+<div class="panel" id="f4">
+  <div class="func-header">
+    <div class="func-icon">🔄</div>
+    <div>
+      <div class="func-title">cancelTransaction</div>
+      <span class="func-route">PATCH /api/v1/transactions/:id/cancel</span>
+      <div class="func-desc">Annule une transaction COMPLETED en inversant le mouvement sur les soldes. Vérifie statut, comptes actifs et type de transaction.</div>
+    </div>
+  </div>
+  <div class="steps" id="steps4">
+    <div class="step active" onclick="showStep(4,0)"><span class="step-num" style="background:rgba(240,192,64,.2);color:var(--gold)">1</span>CFG</div>
+    <div class="step" onclick="showStep(4,1)"><span class="step-num" style="background:rgba(121,192,255,.2);color:var(--blue)">2</span>Coverage Table</div>
+    <div class="step" onclick="showStep(4,2)"><span class="step-num" style="background:rgba(63,185,80,.2);color:var(--green)">3</span>Cas de Test</div>
+  </div>
+  <div class="subpanel active" id="f4s0">
+    <div class="metrics">
+      <div class="metric"><div class="metric-val" style="color:var(--blue)">12</div><div class="metric-lbl">Nœuds</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--gold)">15</div><div class="metric-lbl">Arêtes</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--purple)">5</div><div class="metric-lbl">Décisions</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--teal)">7</div><div class="metric-lbl">Chemins</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--orange)">5</div><div class="metric-lbl">V(G)</div></div>
+    </div>
+    <div class="formula">V(G) = E − N + 2P = 15 − 12 + 2×1 = <span class="result">5</span> → <span class="result">fonction critique</span> : 5 chemins indépendants minimum</div>
+    <div class="stitle">📋 Nœuds</div>
+    <div class="node-grid">
+      <div class="node-item"><span class="nbadge n-s">N1</span><div><span class="nlabel">START</span><span class="ndesc">PATCH /transactions/:id/cancel</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N2</span><div><span class="nlabel">Chercher la transaction</span><span class="ndesc">db.transactions.findIndex(id)</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N3</span><div><span class="nlabel">Transaction existe ?</span><span class="ndesc">→ FAIL 404</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N4</span><div><span class="nlabel">Status = COMPLETED ?</span><span class="ndesc">→ FAIL 409 si CANCELLED/FAILED</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N5</span><div><span class="nlabel">Chercher compte source</span><span class="ndesc">fromAccountId + status ACTIVE</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N6</span><div><span class="nlabel">Compte source actif ?</span><span class="ndesc">→ FAIL 422</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N7</span><div><span class="nlabel">Type = VIREMENT ?</span><span class="ndesc">Branchement double inversion</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N8</span><div><span class="nlabel">Chercher compte destination</span><span class="ndesc">toAccountId + status ACTIVE</span></div></div>
+      <div class="node-item"><span class="nbadge n-d">N9</span><div><span class="nlabel">Compte dest. actif ?</span><span class="ndesc">→ FAIL 422</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N10</span><div><span class="nlabel">Inverser le mouvement</span><span class="ndesc">±amount sur les soldes concernés</span></div></div>
+      <div class="node-item"><span class="nbadge n-p">N11</span><div><span class="nlabel">Mettre status CANCELLED</span><span class="ndesc">transaction.status = 'CANCELLED'</span></div></div>
+      <div class="node-item"><span class="nbadge n-e">N12</span><div><span class="nlabel">Retourner 200</span><span class="ndesc">{ message, transaction, fromAccount }</span></div></div>
+    </div>
+  </div>
+  <div class="subpanel" id="f4s1">
+    <div class="sbar">
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--green)">100%</div><div class="sbar-lbl">Statement</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--gold)">100%</div><div class="sbar-lbl">Branch</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--purple)">100%</div><div class="sbar-lbl">Path</div></div>
+      <div class="sbar-item"><div class="sbar-val" style="color:var(--teal)">7</div><div class="sbar-lbl">Cas de test</div></div>
+    </div>
+    <table class="ctable">
+      <thead><tr><th>Chemin</th><th>Description</th><th>Nœuds traversés</th><th>Stmt</th><th>Branch</th><th>Path</th><th>HTTP</th></tr></thead>
+      <tbody>
+        <tr><td>P1</td><td>Transaction introuvable</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→</span><span class="pf-node n-p">N2</span><span class="pf-arr">→</span><span class="pf-node n-d">N3</span><span class="pf-arr">→</span><span class="pf-node n-f">FAIL</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N3=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h404">404</span></td></tr>
+        <tr><td>P2</td><td>Déjà annulée ou échouée</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→…→</span><span class="pf-node n-d">N4</span><span class="pf-arr">→</span><span class="pf-node n-f">FAIL</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N4=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h409">409</span></td></tr>
+        <tr><td>P3</td><td>Compte source inactif</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→…→</span><span class="pf-node n-d">N6</span><span class="pf-arr">→</span><span class="pf-node n-f">FAIL</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N6=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h422">422</span></td></tr>
+        <tr><td>P4</td><td>VIREMENT — compte dest. inactif</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→…→</span><span class="pf-node n-d">N7</span><span class="pf-arr">→</span><span class="pf-node n-p">N8</span><span class="pf-arr">→</span><span class="pf-node n-d">N9</span><span class="pf-arr">→</span><span class="pf-node n-f">FAIL</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N9=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h422">422</span></td></tr>
+        <tr><td>P5</td><td>DEPOT annulé — solde réduit</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→…→</span><span class="pf-node n-d">N7</span><span class="pf-arr">→</span><span class="pf-node n-p">N10</span><span class="pf-arr">→</span><span class="pf-node n-p">N11</span><span class="pf-arr">→</span><span class="pf-node n-e">N12</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N7=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P6</td><td>RETRAIT annulé — solde restauré</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→…→</span><span class="pf-node n-d">N7</span><span class="pf-arr">→</span><span class="pf-node n-p">N10</span><span class="pf-arr">→</span><span class="pf-node n-p">N11</span><span class="pf-arr">→</span><span class="pf-node n-e">N12</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N7=Non</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+        <tr><td>P7</td><td>VIREMENT annulé — double inversion</td><td><div class="path-flow"><span class="pf-node n-s">N1</span><span class="pf-arr">→…→</span><span class="pf-node n-d">N7</span><span class="pf-arr">→</span><span class="pf-node n-p">N8</span><span class="pf-arr">→</span><span class="pf-node n-d">N9</span><span class="pf-arr">→</span><span class="pf-node n-p">N10</span><span class="pf-arr">→</span><span class="pf-node n-e">N12</span></div></td><td><span class="ck">✓</span></td><td><span class="ck">✓ N7=N9=Oui</span></td><td><span class="ck">✓</span></td><td><span class="http h200">200</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="subpanel" id="f4s2">
+    <div class="tc-grid">
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-C-01</span><span class="tc-path-lbl">P1</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Transaction inexistante</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>PATCH /api/v1/transactions/id-faux/cancel</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 404 — "Transaction introuvable"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N3=Non ✓</span><span class="cbadge cb-p">P1 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-C-02</span><span class="tc-path-lbl">P2</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Transaction déjà annulée</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Transaction avec status=CANCELLED</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>PATCH /api/v1/transactions/:id/cancel</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 409 — "Impossible d'annuler une transaction avec le statut 'CANCELLED'"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N4=Non ✓</span><span class="cbadge cb-p">P2 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-C-03</span><span class="tc-path-lbl">P3</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Compte source fermé</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">Transaction COMPLETED, compte source status=CLOSED</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>PATCH /api/v1/transactions/:id/cancel</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 422 — "Compte source introuvable ou inactif — annulation impossible"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N6=Non ✓</span><span class="cbadge cb-p">P3 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-C-04</span><span class="tc-path-lbl">P4</span><span class="tc-st ts-err">ERREUR</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">VIREMENT — compte destination fermé</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">VIREMENT COMPLETED, compte dest CLOSED</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>PATCH /api/v1/transactions/:id/cancel</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ko">HTTP 422 — "Compte destination introuvable ou inactif"</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N9=Non ✓</span><span class="cbadge cb-p">P4 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-C-05</span><span class="tc-path-lbl">P5</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Annulation DEPOT — solde soustrait</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">DEPOT 50 000 COMPLETED, compte balance=150 000</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>PATCH /api/v1/transactions/:id/cancel</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — status=CANCELLED, balance=100 000 (−50 000)</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N7=Non(DEPOT) ✓</span><span class="cbadge cb-p">P5 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-C-06</span><span class="tc-path-lbl">P6</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Annulation RETRAIT — solde restauré</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">RETRAIT 20 000 COMPLETED, compte balance=80 000</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>PATCH /api/v1/transactions/:id/cancel</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — status=CANCELLED, balance=100 000 (+20 000 restauré)</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N7=Non(RETRAIT) ✓</span><span class="cbadge cb-p">P6 ✓</span></div></div></div>
+      <div class="tc-card"><div class="tc-head"><span class="tc-id">TC-C-07</span><span class="tc-path-lbl">P7</span><span class="tc-st ts-ok">SUCCÈS</span></div><div class="tc-body"><div class="tc-row"><span class="tc-lbl">Objectif</span><span class="tc-val">Annulation VIREMENT — double inversion</span></div><div class="tc-row"><span class="tc-lbl">Précondition</span><span class="tc-val">VIREMENT 30 000 COMPLETED — A.balance=70k, B.balance=80k</span></div><div class="tc-row"><span class="tc-lbl">Entrée</span><span class="tc-val"><code>PATCH /api/v1/transactions/:id/cancel</code></span></div><div class="tc-row"><span class="tc-lbl">Résultat</span><span class="tc-val tc-ok">HTTP 200 — A.balance=100 000 (+30k), B.balance=50 000 (−30k), status=CANCELLED</span></div><div class="tc-badges"><span class="cbadge cb-s">Stmt ✓</span><span class="cbadge cb-b">N7=N9=Oui ✓</span><span class="cbadge cb-p">P7 ✓</span></div></div></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end .content -->
+
+<script>
+// Navigation principale (fonctionnalités)
+function showFunc(idx) {
+  document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+  document.querySelectorAll('#main-tabs .tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+}
+
+// Navigation sous-étapes (CFG / Coverage / CasTest)
+function showStep(funcIdx, stepIdx) {
+  const prefix = `f${funcIdx}s`;
+  document.querySelectorAll(`[id^="${prefix}"]`).forEach((p,i) => p.classList.toggle('active', i===stepIdx));
+  const steps = document.querySelectorAll(`#steps${funcIdx} .step`);
+  steps.forEach((s,i) => s.classList.toggle('active', i===stepIdx));
+}
+</script>
+</body>
+</html>
